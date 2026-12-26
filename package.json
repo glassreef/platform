@@ -1,6 +1,6 @@
 {
   "name": "glassreef-platform",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "GlassReef Platform — Sovereign, observable glass-wall web UI, SDK, and relay for federated AI agent fleets",
   "type": "module",
