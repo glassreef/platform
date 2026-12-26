@@ -78,3 +78,26 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  create-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          gh release create "${TAG}" \
+            --title "GlassReef Platform ${TAG}" \
+            --generate-notes \
+            --notes "### Published Container Images (\`linux/amd64\`, \`linux/arm64\`)
+          - \`ghcr.io/glassreef/web:${VERSION}\`
+          - \`ghcr.io/glassreef/connect:${VERSION}\`
+          - \`ghcr.io/glassreef/mcp-connectors:${VERSION}\`" || gh release edit "${TAG}" --title "GlassReef Platform ${TAG}"
