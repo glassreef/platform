@@ -1,0 +1,21 @@
+# Mode 2 Enterprise Override: Full BYO Gateway (e.g., Azure APIM / Kong / Envoy AI / LiteLLM)
+# Usage: helm upgrade --install glassreef-gov ./deploy/charts/glassreef-governed -f values-byo-gateway.yaml
+
+serviceAccount:
+  create: true
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/glassreef-hermes-gateway-caller"
+
+gateway:
+  bundled: false
+  byo:
+    llmBaseUrl: "https://ai-gateway.corp.internal/v1"
+    mcpUrl: "https://mcp-hub.corp.internal/mcp"
+    authMode: workload_identity
+
+connect:
+  enabled: true
+  # Multi-replica PostgreSQL HA is not supported yet; keep a single SQLite-backed replica.
+  replicas: 1
+  publicBaseUrl: "https://connect.corp.internal"
+  sandboxMode: false

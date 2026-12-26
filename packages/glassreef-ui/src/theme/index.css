@@ -1,0 +1,129 @@
+@import "tailwindcss";
+@source "../";
+@plugin "@tailwindcss/typography";
+@import "katex/dist/katex.min.css";
+@import "./muse-tokens.css";
+@import "./glassreef-tokens.css";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--muse-bg);
+    color: var(--muse-text-primary);
+    font-family: var(--muse-font-body, var(--muse-font-sans));
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--muse-font-heading, var(--muse-font-display));
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--muse-font-mono);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-violet-500);
+    outline-offset: 2px;
+  }
+}
+
+/* Semantic Typography Presets (precision | editorial | friendly) & Density Tokens */
+:root {
+  --glassreef-text-display: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+  --glassreef-text-section: 0.9375rem;
+  --glassreef-text-card-title: 0.875rem;
+  --glassreef-text-body: 0.875rem;
+  --glassreef-text-meta: 0.75rem;
+  --glassreef-text-eyebrow: 0.6875rem;
+  --glassreef-card-padding: 0.875rem;
+}
+
+[data-typography="editorial"] {
+  --muse-font-heading: "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --muse-font-body: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+}
+
+[data-typography="precision"] {
+  --muse-font-heading: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+  --muse-font-body: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+}
+
+[data-typography="friendly"] {
+  --muse-font-heading: "Plus Jakarta Sans", "SF Pro Rounded", -apple-system, BlinkMacSystemFont, sans-serif;
+  --muse-font-body: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+[data-density="compact"] {
+  --glassreef-card-padding: 0.75rem;
+}
+
+[data-density="comfortable"] {
+  --glassreef-card-padding: 1rem;
+}
+
+/* Modern translucent glass chrome & spatial card utilities (v2 Design System) */
+.glassreef-glass {
+  background: var(--glassreef-glass-bg, rgba(17, 23, 36, 0.72));
+  backdrop-filter: blur(var(--glassreef-glass-blur, 18px)) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--glassreef-glass-blur, 18px)) saturate(1.4);
+  border: 1px solid var(--glassreef-glass-border, var(--muse-border));
+  box-shadow: var(--glassreef-shadow-float, 0 10px 28px rgba(0, 0, 0, 0.24));
+}
+
+.glassreef-glass-pill {
+  background: var(--glassreef-glass-bg, rgba(17, 23, 36, 0.72));
+  backdrop-filter: blur(var(--glassreef-glass-blur, 18px)) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--glassreef-glass-blur, 18px)) saturate(1.4);
+  border: 1px solid var(--glassreef-glass-border, var(--muse-border));
+  border-radius: 9999px;
+  transition: transform 220ms var(--glassreef-ease-spring, ease), background-color 180ms ease, border-color 180ms ease;
+}
+
+.glassreef-spatial-card {
+  background: var(--muse-card);
+  border: 1px solid var(--muse-border);
+  border-radius: var(--muse-radius-card, 16px);
+  box-shadow: var(--glassreef-shadow-card, 0 2px 8px rgba(0, 0, 0, 0.12));
+  transition: transform 220ms var(--glassreef-ease-spring, ease), border-color 180ms ease, box-shadow 220ms ease;
+}
+
+/* Subtle custom scrollbars aligned to Muse tokens */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--muse-border) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--muse-border);
+  border-radius: 9999px;
+}

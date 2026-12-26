@@ -1,0 +1,68 @@
+{{- if .Values.networkPolicy.enabled }}
+# 1. Zero-Secret Hermes Egress Lock:
+#    When bundled agentgateway is enabled, hermes-gateway can ONLY talk to glassreef-gateway:3000 + DNS.
+#    It CANNOT reach glassreef-connect:3100, LLM APIs, or SaaS APIs directly.
+{{- if .Values.gateway.bundled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "glassreef-governed.fullname" . }}-hermes-egress-lock
+  labels:
+    {{- include "glassreef-governed.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml .Values.networkPolicy.hermesPodSelector | nindent 6 }}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: glassreef-gateway
+              app.kubernetes.io/instance: {{ .Release.Name }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.gateway.port }}
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+{{- end }}
+# 2. Protect glassreef-connect Token Vault:
+#    Only glassreef-gateway (extAuthz/JWKS), glassreef-web (@glassreef/relay Setup Wizard), and the curated MCP
+#    connector pods (Human-Approval token verification) may reach glassreef-connect.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "glassreef-governed.fullname" . }}-connect-ingress-lock
+  labels:
+    {{- include "glassreef-governed.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: glassreef-connect
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: glassreef-gateway
+              app.kubernetes.io/instance: {{ .Release.Name }}
+        - podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.webPodSelector | nindent 14 }}
+        {{- range $conn := .Values.connectors.enabled }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mcp-{{ $conn }}
+              app.kubernetes.io/instance: {{ $.Release.Name }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.connect.port }}
+{{- end }}

@@ -1,0 +1,68 @@
+{{- if .Values.gateway.bundled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "glassreef-governed.fullname" . }}-gateway
+  labels:
+    {{- include "glassreef-governed.labels" . | nindent 4 }}
+    app.kubernetes.io/name: glassreef-gateway
+spec:
+  replicas: {{ .Values.gateway.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: glassreef-gateway
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "glassreef-governed.labels" . | nindent 8 }}
+        app.kubernetes.io/name: glassreef-gateway
+    spec:
+      serviceAccountName: {{ include "glassreef-governed.serviceAccountName" . }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agentgateway
+          image: "{{ .Values.gateway.image.repository }}@{{ .Values.gateway.image.digest }}"
+          imagePullPolicy: {{ .Values.gateway.image.pullPolicy }}
+          args: ["-f", "/work/gateway/agentgateway.yaml"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.gateway.port }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.gateway.resources | nindent 12 }}
+          volumeMounts:
+            - name: gateway-config
+              mountPath: /work/gateway
+              readOnly: true
+      volumes:
+        - name: gateway-config
+          configMap:
+            name: {{ .Values.gateway.configMapName }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: glassreef-gateway
+  labels:
+    {{- include "glassreef-governed.labels" . | nindent 4 }}
+    app.kubernetes.io/name: glassreef-gateway
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: glassreef-gateway
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: http
+      port: {{ .Values.gateway.port }}
+      targetPort: http
+{{- end }}

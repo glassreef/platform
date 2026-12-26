@@ -1,0 +1,28 @@
+services:
+  glassreef-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:${GLASSREEF_FACTORY_PORT:-4374}:4173"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "4173"
+      GLASSREEF_APP: "glassreef-web"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  glassreef-companion:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:${GLASSREEF_COMPANION_PORT:-4373}:4173"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "4173"
+      GLASSREEF_APP: "companion"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

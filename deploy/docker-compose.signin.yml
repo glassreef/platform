@@ -1,0 +1,89 @@
+# GlassReef with sign-in: Keycloak + the GlassReef web apps with the authenticating edge switched on.
+# Contract: docs/EDGE_AUTH_CONTRACT.md. Local development only: Keycloak runs in dev mode over
+# plain HTTP with an in-container database, and the default admin password is not a secret.
+#
+# Quick start (from the repository root):
+#   export GLASSREEF_HERMES_SERVICE_TOKEN=<a session token your Hermes accepts>
+#   docker compose -f deploy/docker-compose.signin.yml up --build -d
+#   # 1. Create your user at http://localhost:8080 (admin / admin, realm "glassreef", Users, Add user;
+#   #    set an email, tick "Email verified", then set a password under Credentials).
+#   # 2. Create the workspace and the owner's invitation:
+#   docker compose -f deploy/docker-compose.signin.yml exec glassreef-web \
+#     node dist-server/edge/cli.js create-workspace --name "My workspace" \
+#       --hermes-url http://host.docker.internal:9120 --hermes-host 127.0.0.1:9120 \
+#       --token-ref env:GLASSREEF_HERMES_SERVICE_TOKEN --owner-email you@example.com
+#   #    (Use your Hermes port. --hermes-host is the Host header Hermes expects; a Hermes bound to
+#   #    127.0.0.1 refuses requests that name host.docker.internal.)
+#   # 3. Open http://localhost:4374/?invite=<token printed by step 2> and press "Sign in".
+#
+# Both apps share one directory, so a workspace and its members are the same in either app.
+
+x-glassreef-edge-environment: &glassreef-edge-environment
+  HOST: "0.0.0.0"
+  PORT: "4173"
+  # The issuer is the address browsers use; tokens carry it and the edge pins it.
+  GLASSREEF_EDGE_OIDC_ISSUER: "http://localhost:${KEYCLOAK_PORT:-8080}/realms/glassreef"
+  GLASSREEF_EDGE_OIDC_AUDIENCE: "glassreef-web"
+  # Inside the Compose network "localhost" is the container itself, so keys are fetched from
+  # the Keycloak service by name.
+  GLASSREEF_EDGE_OIDC_JWKS_URL: "http://keycloak:8080/realms/glassreef/protocol/openid-connect/certs"
+  GLASSREEF_EDGE_SIGNING_KEY_DIR: "/var/lib/glassreef-edge/keys"
+  GLASSREEF_EDGE_DIRECTORY_URL: "/var/lib/glassreef-edge/directory.db"
+  GLASSREEF_HERMES_SERVICE_TOKEN: "${GLASSREEF_HERMES_SERVICE_TOKEN:?Set GLASSREEF_HERMES_SERVICE_TOKEN to a session token your Hermes accepts}"
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: "${KEYCLOAK_ADMIN:-admin}"
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:-admin}"
+      KC_HOSTNAME: "http://localhost:${KEYCLOAK_PORT:-8080}"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8080}:8080"
+    volumes:
+      - ./keycloak/glassreef-realm.json:/opt/keycloak/data/import/glassreef-realm.json:ro
+      # Mounted at data/, not data/h2: Docker creates a nested mount point as root and Keycloak
+      # (uid 1000) could then not write its database.
+      - glassreef-keycloak-data:/opt/keycloak/data
+    restart: unless-stopped
+
+  glassreef-web:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:${GLASSREEF_FACTORY_PORT:-4374}:4173"
+    environment:
+      <<: *glassreef-edge-environment
+      GLASSREEF_APP: "glassreef-web"
+    volumes:
+      - glassreef-edge-data:/var/lib/glassreef-edge
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - keycloak
+    restart: unless-stopped
+
+  glassreef-companion:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:${GLASSREEF_COMPANION_PORT:-4373}:4173"
+    environment:
+      <<: *glassreef-edge-environment
+      GLASSREEF_APP: "companion"
+    volumes:
+      - glassreef-edge-data:/var/lib/glassreef-edge
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - keycloak
+    restart: unless-stopped
+
+volumes:
+  glassreef-keycloak-data:
+  glassreef-edge-data:

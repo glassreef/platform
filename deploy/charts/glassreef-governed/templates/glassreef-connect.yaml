@@ -1,0 +1,134 @@
+{{- if .Values.connect.enabled }}
+{{- if .Values.connect.databaseUrlSecretRef }}
+{{- fail "connect.databaseUrlSecretRef (multi-replica PostgreSQL HA) is not supported yet: glassreef-connect still keeps JWKS keys, approval jti consumption, metering and OAuth state in process memory. Run a single replica with the embedded SQLite PVC." }}
+{{- end }}
+{{- if .Values.connect.databaseUrlSecretRef }}
+apiVersion: apps/v1
+kind: Deployment
+{{- else }}
+apiVersion: apps/v1
+kind: StatefulSet
+{{- end }}
+metadata:
+  name: {{ include "glassreef-governed.fullname" . }}-connect
+  labels:
+    {{- include "glassreef-governed.labels" . | nindent 4 }}
+    app.kubernetes.io/name: glassreef-connect
+spec:
+  {{- if not .Values.connect.databaseUrlSecretRef }}
+  serviceName: glassreef-connect
+  {{- end }}
+  replicas: {{ if .Values.connect.databaseUrlSecretRef }}{{ .Values.connect.replicas }}{{ else }}1{{ end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: glassreef-connect
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "glassreef-governed.labels" . | nindent 8 }}
+        app.kubernetes.io/name: glassreef-connect
+    spec:
+      serviceAccountName: {{ include "glassreef-governed.serviceAccountName" . }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: glassreef-connect
+          image: "{{ .Values.connect.image.repository }}:{{ .Values.connect.image.tag }}"
+          imagePullPolicy: {{ .Values.connect.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.connect.port }}
+          env:
+            - name: GLASSREEF_CONNECT_PORT
+              value: {{ .Values.connect.port | quote }}
+            - name: GLASSREEF_CONNECT_PUBLIC_URL
+              value: {{ .Values.connect.publicBaseUrl | quote }}
+            - name: GLASSREEF_CONNECT_SANDBOX
+              value: {{ if .Values.connect.sandboxMode }}"1"{{ else }}"0"{{ end }}
+            - name: GLASSREEF_CONNECT_DB_PATH
+              value: "/var/lib/glassreef-connect/connect.db"
+            - name: GLASSREEF_CONNECT_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.connect.existingSecret }}
+                  key: GLASSREEF_CONNECT_MASTER_KEY
+            - name: GLASSREEF_CONNECT_INTERNAL_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.connect.existingSecret }}
+                  key: GLASSREEF_CONNECT_INTERNAL_SECRET
+            - name: GLASSREEF_CONNECT_API_TOKENS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.connect.existingSecret }}
+                  key: GLASSREEF_CONNECT_API_TOKENS
+            - name: GLASSREEF_CONNECT_GATEWAY_TENANT
+              value: {{ .Values.connect.gatewayTenantId | default "tenant_default" | quote }}
+            {{- if .Values.connect.databaseUrlSecretRef }}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.connect.databaseUrlSecretRef }}
+                  key: DATABASE_URL
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.connect.resources | nindent 12 }}
+          {{- if not .Values.connect.databaseUrlSecretRef }}
+          volumeMounts:
+            - name: connect-data
+              mountPath: /var/lib/glassreef-connect
+          {{- end }}
+  {{- if not .Values.connect.databaseUrlSecretRef }}
+  volumeClaimTemplates:
+    - metadata:
+        name: connect-data
+      spec:
+        accessModes: ["ReadWriteOncePod"]
+        {{- if .Values.connect.persistence.storageClassName }}
+        storageClassName: {{ .Values.connect.persistence.storageClassName | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.connect.persistence.size }}
+  {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: glassreef-connect
+  labels:
+    {{- include "glassreef-governed.labels" . | nindent 4 }}
+    app.kubernetes.io/name: glassreef-connect
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: glassreef-connect
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: http
+      port: {{ .Values.connect.port }}
+      targetPort: http
+{{- end }}

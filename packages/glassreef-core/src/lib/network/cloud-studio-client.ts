@@ -1,0 +1,518 @@
+/**
+ * Layer-1 typed client for GlassReef Control Plane Phase 2 surfaces:
+ * - Blueprint Studio (Starter Packs, AI Architect Interview, Atomic Tenant Bootstrap)
+ * - Governance (Skills Registry Approve/Rollback, Self-Review Curator, Factory Incidents & Proposals)
+ * - 3-Tier Memory Explorer (pgvector semantic/procedural/episodic search)
+ * - Ephemeral Cloud Run Sandbox Jobs
+ * - Remote MCP OAuth 2.1 Server Registry
+ */
+
+import { hermesRestClient, type ServerConnectionTarget } from './rest-client';
+
+export interface BlueprintProfileSpec {
+  readonly name: string;
+  readonly display_name: string;
+  readonly description: string;
+  readonly model?: string;
+  readonly soul?: string;
+}
+
+export interface BlueprintBoardSpec {
+  readonly slug: string;
+  readonly name: string;
+  readonly columns?: readonly string[];
+}
+
+export interface BlueprintGatePolicy {
+  readonly mode: string;
+  readonly require_body_for_start?: boolean;
+  readonly require_evidence_for_review?: boolean;
+  readonly require_review_before_done?: boolean;
+  readonly require_qa_pass_for_done?: boolean;
+}
+
+export interface StarterBlueprintPackDto {
+  readonly id: string;
+  readonly name: string;
+  readonly tagline: string;
+  readonly default_workspace_mode: 'cos' | 'factory';
+  readonly gate_policy: BlueprintGatePolicy;
+  readonly profile_count: number;
+  readonly board_count: number;
+  readonly skill_count: number;
+  readonly cron_count: number;
+  readonly profiles: readonly BlueprintProfileSpec[];
+  readonly boards: readonly BlueprintBoardSpec[];
+  readonly yaml: string;
+}
+
+export interface TenantBlueprintsResponse {
+  readonly active_blueprint: Record<string, unknown>;
+  readonly active_yaml: string;
+  readonly starter_packs: readonly StarterBlueprintPackDto[];
+}
+
+export interface BlueprintBootstrapResponse {
+  readonly ok: boolean;
+  readonly active_blueprint: Record<string, unknown>;
+  readonly active_yaml: string;
+  readonly summary: {
+    readonly profiles: number;
+    readonly boards: number;
+    readonly skills: number;
+    readonly cron_jobs: number;
+    readonly rooms: number;
+  };
+}
+
+export interface BlueprintInterviewMessage {
+  readonly role: 'user' | 'assistant';
+  readonly content: string;
+}
+
+export interface BlueprintInterviewResponse {
+  readonly reply: string;
+  readonly ready: boolean;
+  readonly blueprint: Record<string, unknown> | null;
+  readonly yaml: string | null;
+}
+
+export interface CloudSkillDto {
+  readonly name: string;
+  readonly category?: string;
+  readonly description?: string;
+  readonly content?: string;
+  readonly status?: string;
+  readonly version?: number;
+  readonly updated_at?: number;
+  readonly source?: string;
+}
+
+export interface FactoryIncidentDto {
+  readonly id: string;
+  readonly title?: string;
+  readonly severity?: string;
+  readonly category?: string;
+  readonly status?: string;
+  readonly summary?: string;
+  readonly created_at?: number;
+}
+
+export interface FactoryProposalDto {
+  readonly id: string;
+  readonly title?: string;
+  readonly target_skill?: string;
+  readonly status?: string;
+  readonly summary?: string;
+  readonly created_at?: number;
+}
+
+export interface CloudMemoryEntryDto {
+  readonly id?: string | number;
+  readonly tier?: string;
+  readonly scope?: string;
+  readonly content?: string;
+  readonly tags?: readonly string[];
+  readonly created_at?: string | number;
+  readonly score?: number;
+}
+
+export interface CloudSandboxJobDto {
+  readonly run_id?: string;
+  readonly status?: string;
+  readonly exit_code?: number;
+  readonly duration_ms?: number;
+  readonly stdout?: string;
+  readonly stderr?: string;
+  readonly artifact_uri?: string;
+  readonly command?: string;
+  readonly error?: string;
+}
+
+export interface RemoteMcpServerDto {
+  readonly name: string;
+  readonly url: string;
+  readonly connected?: boolean;
+  readonly status?: string;
+  readonly issuer?: string;
+  readonly authorization_endpoint?: string;
+  readonly scopes?: readonly string[];
+}
+
+export interface RemoteMcpToolDto {
+  readonly prefixed_name: string;
+  readonly server_name: string;
+  readonly server_url: string;
+  readonly tool_name: string;
+  readonly description?: string;
+}
+
+export interface AuditEventDto {
+  readonly event_id: string;
+  readonly tenant_id: string;
+  readonly dept_id?: string;
+  readonly occurred_at: string;
+  readonly actor_type: string;
+  readonly actor_id: string;
+  readonly sponsor_sub?: string | null;
+  readonly event_type: string;
+  readonly target: string;
+  readonly risk_tier: string;
+  readonly decision: string;
+  readonly trace_id?: string | null;
+  readonly span_id?: string | null;
+  readonly card_id?: string | null;
+  readonly artifact_uri?: string | null;
+  readonly prev_hash?: string;
+  readonly event_hash?: string;
+}
+
+export interface AuditEventsResponse {
+  readonly events: readonly AuditEventDto[];
+  readonly count: number;
+  readonly chain_valid: boolean;
+  readonly chain_checked: number;
+  readonly broken_event_id?: string | null;
+}
+
+export interface AuditExportResponse {
+  readonly ok: boolean;
+  readonly artifact_uri: string;
+  readonly manifest: {
+    readonly batch_id: string;
+    readonly record_count: number;
+    readonly chain_valid: boolean;
+    readonly jsonl_sha256: string;
+    readonly exported_at: string;
+  };
+}
+
+export interface CardProofBundleDto {
+  readonly schema: string;
+  readonly generated_at: string;
+  readonly tenant_id: string;
+  readonly card_id: string;
+  readonly board_slug?: string | null;
+  readonly role_separation_ok: boolean;
+  readonly trace_ids: readonly string[];
+  readonly audit_event_count: number;
+  readonly chain_valid: boolean;
+  readonly audit_events: readonly AuditEventDto[];
+}
+
+export interface IdentityWhoAmIDto {
+  readonly human: {
+    readonly sub: string;
+    readonly email?: string | null;
+    readonly base_tenant_id: string;
+    readonly roles: readonly string[];
+  };
+  readonly active_department_id: string;
+  readonly fleet_client_id: string;
+  readonly blueprint_id: string;
+  readonly profile_jwt_claims: Record<string, unknown>;
+}
+
+export interface FederationPeerDto {
+  readonly peer_id: string;
+  readonly tenant_id: string;
+  readonly peer_tenant_id: string;
+  readonly peer_name: string;
+  readonly scopes: readonly string[];
+  readonly agent_card_url?: string;
+  readonly status: string;
+  readonly created_at: string;
+}
+
+export interface FederationPeersResponse {
+  readonly tenant_id: string;
+  readonly agent_card_url: string;
+  readonly webhook_base_url: string;
+  readonly peers: readonly FederationPeerDto[];
+}
+
+export interface PeeringInviteResponse {
+  readonly ok: boolean;
+  readonly invite_id: string;
+  readonly invite_token: string;
+  readonly inviter_tenant_id: string;
+  readonly scopes: readonly string[];
+  readonly expires_at: string;
+}
+
+export interface IdentityProvidersResponse {
+  readonly oidc_enabled: boolean;
+  readonly trusted_issuers: ReadonlyArray<{
+    readonly issuer: string;
+    readonly provider_type: string;
+    readonly label: string;
+    readonly audience: string | null;
+    readonly jwks_uri: string;
+    readonly tenant_claim: string;
+    readonly role_claim: string;
+    readonly supports_rfc8693_act: boolean;
+  }>;
+  readonly federation_modes: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+    readonly providers: readonly string[];
+    readonly description: string;
+  }>;
+  readonly enterprise_adapter_targets: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+    readonly status: string;
+  }>;
+}
+
+export const cloudStudioClient = {
+  getBlueprints(server: ServerConnectionTarget): Promise<TenantBlueprintsResponse> {
+    return hermesRestClient.requestCloudJson<TenantBlueprintsResponse>(
+      server,
+      '/api/tenant/blueprints',
+    );
+  },
+
+  bootstrapBlueprint(
+    server: ServerConnectionTarget,
+    payload: { preset_id?: string; yaml?: string; blueprint?: Record<string, unknown> },
+  ): Promise<BlueprintBootstrapResponse> {
+    return hermesRestClient.requestCloudJson<BlueprintBootstrapResponse>(
+      server,
+      '/api/tenant/bootstrap',
+      { method: 'POST', body: payload },
+    );
+  },
+
+  interviewBlueprintArchitect(
+    server: ServerConnectionTarget,
+    messages: readonly BlueprintInterviewMessage[],
+  ): Promise<BlueprintInterviewResponse> {
+    return hermesRestClient.requestCloudJson<BlueprintInterviewResponse>(
+      server,
+      '/api/tenant/blueprint/interview',
+      { method: 'POST', body: { messages } },
+    );
+  },
+
+  async listSkills(server: ServerConnectionTarget): Promise<readonly CloudSkillDto[]> {
+    const res = await hermesRestClient.requestCloudJson<{
+      skills?: CloudSkillDto[] | Record<string, CloudSkillDto>;
+    }>(server, '/api/skills');
+    const raw = res.skills;
+    if (Array.isArray(raw)) return raw;
+    if (raw && typeof raw === 'object') return Object.values(raw);
+    return [];
+  },
+
+  approveSkill(server: ServerConnectionTarget, name: string): Promise<Record<string, unknown>> {
+    return hermesRestClient.requestCloudJson<Record<string, unknown>>(
+      server,
+      `/api/skills/${encodeURIComponent(name)}/approve`,
+      { method: 'POST', body: {} },
+    );
+  },
+
+  rollbackSkill(server: ServerConnectionTarget, name: string): Promise<Record<string, unknown>> {
+    return hermesRestClient.requestCloudJson<Record<string, unknown>>(
+      server,
+      `/api/skills/${encodeURIComponent(name)}/rollback`,
+      { method: 'POST', body: {} },
+    );
+  },
+
+  runCurator(server: ServerConnectionTarget): Promise<Record<string, unknown>> {
+    return hermesRestClient.requestCloudJson<Record<string, unknown>>(
+      server,
+      '/api/curator/run',
+      { method: 'POST', body: { force: true } },
+    );
+  },
+
+  async listIncidents(server: ServerConnectionTarget): Promise<readonly FactoryIncidentDto[]> {
+    const res = await hermesRestClient.requestCloudJson<{ incidents?: FactoryIncidentDto[] }>(
+      server,
+      '/api/factory/incidents',
+    );
+    return Array.isArray(res.incidents) ? res.incidents : [];
+  },
+
+  async listProposals(server: ServerConnectionTarget): Promise<readonly FactoryProposalDto[]> {
+    const res = await hermesRestClient.requestCloudJson<{ proposals?: FactoryProposalDto[] }>(
+      server,
+      '/api/factory/proposals',
+    );
+    return Array.isArray(res.proposals) ? res.proposals : [];
+  },
+
+  async listMemories(
+    server: ServerConnectionTarget,
+    query?: string,
+  ): Promise<readonly CloudMemoryEntryDto[]> {
+    const path = query?.trim()
+      ? `/api/memory/search?q=${encodeURIComponent(query.trim())}`
+      : '/api/memory';
+    const res = await hermesRestClient.requestCloudJson<{
+      memories?: CloudMemoryEntryDto[];
+      results?: CloudMemoryEntryDto[];
+    }>(server, path);
+    if (Array.isArray(res.memories)) return res.memories;
+    if (Array.isArray(res.results)) return res.results;
+    return [];
+  },
+
+  addMemory(
+    server: ServerConnectionTarget,
+    payload: { tier: string; scope: string; content: string },
+  ): Promise<Record<string, unknown>> {
+    return hermesRestClient.requestCloudJson<Record<string, unknown>>(
+      server,
+      '/api/memory',
+      { method: 'POST', body: payload },
+    );
+  },
+
+  launchSandboxJob(
+    server: ServerConnectionTarget,
+    payload: { command: string; repo_url?: string; git_ref?: string },
+  ): Promise<CloudSandboxJobDto> {
+    return hermesRestClient.requestCloudJson<CloudSandboxJobDto>(
+      server,
+      '/api/sandbox/jobs',
+      { method: 'POST', body: payload },
+    );
+  },
+
+  getSandboxJob(server: ServerConnectionTarget, runId: string): Promise<CloudSandboxJobDto> {
+    return hermesRestClient.requestCloudJson<CloudSandboxJobDto>(
+      server,
+      `/api/sandbox/jobs/${encodeURIComponent(runId)}`,
+    );
+  },
+
+  async listRemoteMcpServers(server: ServerConnectionTarget): Promise<readonly RemoteMcpServerDto[]> {
+    const res = await hermesRestClient.requestCloudJson<{ servers?: RemoteMcpServerDto[] }>(
+      server,
+      '/api/mcp/remote',
+    );
+    return Array.isArray(res.servers) ? res.servers : [];
+  },
+
+  async listRemoteMcpTools(server: ServerConnectionTarget): Promise<readonly RemoteMcpToolDto[]> {
+    const res = await hermesRestClient.requestCloudJson<{ tools?: RemoteMcpToolDto[] }>(
+      server,
+      '/api/mcp/remote/tools',
+    );
+    return Array.isArray(res.tools) ? res.tools : [];
+  },
+
+  registerRemoteMcpServer(
+    server: ServerConnectionTarget,
+    payload: { name: string; url: string },
+  ): Promise<Record<string, unknown>> {
+    return hermesRestClient.requestCloudJson<Record<string, unknown>>(
+      server,
+      '/api/mcp/remote',
+      { method: 'POST', body: payload },
+    );
+  },
+
+  startRemoteMcpOAuth(
+    server: ServerConnectionTarget,
+    serverName: string,
+    returnUrl: string,
+  ): Promise<{ authorize_url?: string; authorizeUrl?: string }> {
+    return hermesRestClient.requestCloudJson<{ authorize_url?: string; authorizeUrl?: string }>(
+      server,
+      `/api/mcp/remote/${encodeURIComponent(serverName)}/oauth/start`,
+      { method: 'POST', body: { return_url: returnUrl } },
+    );
+  },
+
+  listAuditEvents(
+    server: ServerConnectionTarget,
+    filters: { event_type?: string; decision?: string; card_id?: string } = {},
+  ): Promise<AuditEventsResponse> {
+    const qs = new URLSearchParams();
+    if (filters.event_type) qs.set('event_type', filters.event_type);
+    if (filters.decision) qs.set('decision', filters.decision);
+    if (filters.card_id) qs.set('card_id', filters.card_id);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return hermesRestClient.requestCloudJson<AuditEventsResponse>(
+      server,
+      `/api/audit/events${suffix}`,
+    );
+  },
+
+  exportAuditToGcs(server: ServerConnectionTarget): Promise<AuditExportResponse> {
+    return hermesRestClient.requestCloudJson<AuditExportResponse>(
+      server,
+      '/api/audit/export/gcs',
+      { method: 'POST', body: {} },
+    );
+  },
+
+  getCardProofBundle(
+    server: ServerConnectionTarget,
+    cardId: string,
+  ): Promise<CardProofBundleDto> {
+    return hermesRestClient.requestCloudJson<CardProofBundleDto>(
+      server,
+      `/api/proof/bundle/${encodeURIComponent(cardId)}`,
+    );
+  },
+
+  getIdentityWhoAmI(server: ServerConnectionTarget, profile = 'glassreef'): Promise<IdentityWhoAmIDto> {
+    return hermesRestClient.requestCloudJson<IdentityWhoAmIDto>(
+      server,
+      `/api/identity/whoami?profile=${encodeURIComponent(profile)}`,
+    );
+  },
+
+  listFederationPeers(server: ServerConnectionTarget): Promise<FederationPeersResponse> {
+    return hermesRestClient.requestCloudJson<FederationPeersResponse>(
+      server,
+      '/api/federation/peers',
+    );
+  },
+
+  createPeeringInvite(
+    server: ServerConnectionTarget,
+    payload: { name?: string; scopes?: readonly string[] } = {},
+  ): Promise<PeeringInviteResponse> {
+    return hermesRestClient.requestCloudJson<PeeringInviteResponse>(
+      server,
+      '/api/federation/invites',
+      { method: 'POST', body: payload },
+    );
+  },
+
+  acceptPeeringInvite(
+    server: ServerConnectionTarget,
+    payload: { invite_token: string; name?: string },
+  ): Promise<{ ok: boolean; peer: FederationPeerDto; webhook_secret: string }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      peer: FederationPeerDto;
+      webhook_secret: string;
+    }>(server, '/api/federation/invites/accept', { method: 'POST', body: payload });
+  },
+
+  revokeFederationPeer(
+    server: ServerConnectionTarget,
+    peerId: string,
+  ): Promise<{ ok: boolean }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean }>(
+      server,
+      `/api/federation/peers/${encodeURIComponent(peerId)}`,
+      { method: 'DELETE' },
+    );
+  },
+
+  getIdentityProviders(server: ServerConnectionTarget): Promise<IdentityProvidersResponse> {
+    return hermesRestClient.requestCloudJson<IdentityProvidersResponse>(
+      server,
+      '/api/identity/providers',
+    );
+  },
+};

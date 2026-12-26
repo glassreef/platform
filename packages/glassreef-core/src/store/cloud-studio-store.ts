@@ -1,0 +1,183 @@
+/**
+ * Layer-1 reactive actions for GlassReef Blueprint Studio & Governance Center.
+ * Strictly routes all requests through the active `SavedServerRow` and `cloudStudioClient`.
+ */
+
+import {
+  cloudStudioClient,
+  type AuditEventsResponse,
+  type AuditExportResponse,
+  type BlueprintBootstrapResponse,
+  type BlueprintInterviewMessage,
+  type BlueprintInterviewResponse,
+  type CardProofBundleDto,
+  type CloudMemoryEntryDto,
+  type CloudSandboxJobDto,
+  type CloudSkillDto,
+  type FactoryIncidentDto,
+  type FactoryProposalDto,
+  type FederationPeerDto,
+  type FederationPeersResponse,
+  type IdentityProvidersResponse,
+  type IdentityWhoAmIDto,
+  type PeeringInviteResponse,
+  type RemoteMcpServerDto,
+  type TenantBlueprintsResponse,
+} from '../lib/network/cloud-studio-client';
+import { hermesRestClient } from '../lib/network/rest-client';
+import { $activeServer, activateServer } from './servers-store';
+
+function requireLiveServer() {
+  const srv = $activeServer.get();
+  if (!srv || srv.isDemo) {
+    throw new Error('Connect a live GlassReef Control Plane to use this feature.');
+  }
+  return srv;
+}
+
+export async function fetchTenantBlueprints(): Promise<TenantBlueprintsResponse> {
+  return cloudStudioClient.getBlueprints(requireLiveServer());
+}
+
+export async function applyTenantBlueprint(payload: {
+  preset_id?: string;
+  yaml?: string;
+  blueprint?: Record<string, unknown>;
+}): Promise<BlueprintBootstrapResponse> {
+  const srv = requireLiveServer();
+  const res = await cloudStudioClient.bootstrapBlueprint(srv, payload);
+  // Re-activate the server so companions, boards, rooms, and crons hydrate fresh from the new blueprint
+  await activateServer(srv.id);
+  return res;
+}
+
+export async function sendBlueprintArchitectTurn(
+  messages: readonly BlueprintInterviewMessage[],
+): Promise<BlueprintInterviewResponse> {
+  return cloudStudioClient.interviewBlueprintArchitect(requireLiveServer(), messages);
+}
+
+export async function fetchCloudSkills(): Promise<readonly CloudSkillDto[]> {
+  return cloudStudioClient.listSkills(requireLiveServer());
+}
+
+export async function approveCloudSkillAction(name: string): Promise<void> {
+  await cloudStudioClient.approveSkill(requireLiveServer(), name);
+}
+
+export async function rollbackCloudSkillAction(name: string): Promise<void> {
+  await cloudStudioClient.rollbackSkill(requireLiveServer(), name);
+}
+
+export async function runCloudCuratorAction(): Promise<Record<string, unknown>> {
+  return cloudStudioClient.runCurator(requireLiveServer());
+}
+
+export async function fetchFactoryGovernance(): Promise<{
+  readonly incidents: readonly FactoryIncidentDto[];
+  readonly proposals: readonly FactoryProposalDto[];
+}> {
+  const srv = requireLiveServer();
+  const [incidents, proposals] = await Promise.all([
+    cloudStudioClient.listIncidents(srv),
+    cloudStudioClient.listProposals(srv),
+  ]);
+  return { incidents, proposals };
+}
+
+export async function fetchCloudMemories(query?: string): Promise<readonly CloudMemoryEntryDto[]> {
+  return cloudStudioClient.listMemories(requireLiveServer(), query);
+}
+
+export async function addCloudMemoryAction(payload: {
+  tier: string;
+  scope: string;
+  content: string;
+}): Promise<void> {
+  await cloudStudioClient.addMemory(requireLiveServer(), payload);
+}
+
+export async function runCloudSandboxAction(payload: {
+  command: string;
+  repo_url?: string;
+  git_ref?: string;
+}): Promise<CloudSandboxJobDto> {
+  return cloudStudioClient.launchSandboxJob(requireLiveServer(), payload);
+}
+
+export async function pollCloudSandboxAction(runId: string): Promise<CloudSandboxJobDto> {
+  return cloudStudioClient.getSandboxJob(requireLiveServer(), runId);
+}
+
+export async function fetchRemoteMcpServers(): Promise<readonly RemoteMcpServerDto[]> {
+  return cloudStudioClient.listRemoteMcpServers(requireLiveServer());
+}
+
+export async function registerRemoteMcpServerAction(payload: {
+  name: string;
+  url: string;
+}): Promise<void> {
+  await cloudStudioClient.registerRemoteMcpServer(requireLiveServer(), payload);
+}
+
+export async function startRemoteMcpOAuthAction(
+  serverName: string,
+  returnUrl: string,
+): Promise<string> {
+  const res = await cloudStudioClient.startRemoteMcpOAuth(
+    requireLiveServer(),
+    serverName,
+    returnUrl,
+  );
+  const url = res.authorize_url || res.authorizeUrl;
+  if (!url) {
+    throw new Error('Remote MCP server did not return an OAuth authorization URL.');
+  }
+  return url;
+}
+
+export async function fetchAuditEvents(filters?: {
+  event_type?: string;
+  decision?: string;
+  card_id?: string;
+}): Promise<AuditEventsResponse> {
+  return cloudStudioClient.listAuditEvents(requireLiveServer(), filters);
+}
+
+export async function exportAuditToGcsAction(): Promise<AuditExportResponse> {
+  return cloudStudioClient.exportAuditToGcs(requireLiveServer());
+}
+
+export async function fetchCardProofBundle(cardId: string): Promise<CardProofBundleDto> {
+  return cloudStudioClient.getCardProofBundle(requireLiveServer(), cardId);
+}
+
+export async function fetchIdentityWhoAmI(profile = 'glassreef'): Promise<IdentityWhoAmIDto> {
+  return cloudStudioClient.getIdentityWhoAmI(requireLiveServer(), profile);
+}
+
+export async function fetchFederationPeers(): Promise<FederationPeersResponse> {
+  return cloudStudioClient.listFederationPeers(requireLiveServer());
+}
+
+export async function createPeeringInviteAction(payload?: {
+  name?: string;
+  scopes?: readonly string[];
+}): Promise<PeeringInviteResponse> {
+  return cloudStudioClient.createPeeringInvite(requireLiveServer(), payload);
+}
+
+export async function acceptPeeringInviteAction(payload: {
+  invite_token: string;
+  name?: string;
+}): Promise<{ ok: boolean; peer: FederationPeerDto; webhook_secret: string }> {
+  return cloudStudioClient.acceptPeeringInvite(requireLiveServer(), payload);
+}
+
+export async function revokeFederationPeerAction(peerId: string): Promise<void> {
+  await cloudStudioClient.revokeFederationPeer(requireLiveServer(), peerId);
+}
+
+export async function fetchIdentityProviders(): Promise<IdentityProvidersResponse> {
+  return cloudStudioClient.getIdentityProviders(requireLiveServer());
+}

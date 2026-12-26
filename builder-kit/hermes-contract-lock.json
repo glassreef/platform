@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "hermesTag": "v1.0.7",
+  "hermesCommit": "364f6582025d4c9c85690e1030924699f175b02d",
+  "minSupportedVersion": "1.0.5",
+  "maxMajorExclusive": "2.0.0",
+  "watchedFiles": {
+    "apps/shared/src/gateway-contract.openrpc.json": "0f5847666e871877eebc724163b358bab93b7f682bbff245ae5f4739050acecd",
+    "apps/shared/src/gateway-contract.generated.ts": "2ba72633cad0a3ce8c4284c726bee93618ed7e3fa3ecc02b92ac5b52e57b0b61",
+    "plugins/kanban/dashboard/plugin_api.py": "e16bfe3ab0571f29e47bd2efece95b60158c8b80066c7399575181d83f6f3431",
+    "hermes_cli/web_routers/status_public.py": "b014ddcde33b3c7450692185e30eb769600c8dc214d9e99d3b3a25369a641e79",
+    "hermes_cli/web_routers/status.py": "99dbe68efadb16d13e6dddfbc737ba5d781bc0fec06632a8b3c0e38db2203a55",
+    "hermes_cli/web_routers/webapp.py": "212c629c901cb7c9d0ef21c3e27036f2ff4bd43fa19839acd126d0bbc2888dd9",
+    "hermes_cli/web_routers/oauth_pkce.py": "78c5426333d0f24c427f4df3c8297bb710dd35d173dac38905d8e3f705be5826",
+    "hermes_cli/web_routers/sessions.py": "497f971d72453832b519e3644af6a1cc4c4e99a18d92b4cf7bb9948825092b57",
+    "hermes_cli/web_routers/cron.py": "fe647bd41481fc7510377f931078a8cf95c30daab25ee484a16154d3ad8d416c",
+    "hermes_cli/web_routers/analytics.py": "351977f38d68272cba03bdad90e3ce3d5d681f8a98d770acaa529708884fcc1f",
+    "tui_gateway/contracts/canonical.py": "8d55e2451dd6b58b277af9cc673ef71cac6c22419da06a1c97253310983e002e",
+    "tui_gateway/contracts/server_requests.py": "e0835d74daaffc9de4e1208aedd2aa5227629f87cc641e0360110b22494cc0a8"
+  },
+  "requiredRoutes": [
+    { "file": "plugins/kanban/dashboard/plugin_api.py", "decorator": "@router.get(\"/boards\")" },
+    { "file": "plugins/kanban/dashboard/plugin_api.py", "decorator": "@router.get(\"/board\")" },
+    { "file": "plugins/kanban/dashboard/plugin_api.py", "decorator": "@router.post(\"/tasks\")" },
+    { "file": "plugins/kanban/dashboard/plugin_api.py", "decorator": "@router.patch(\"/tasks/{task_id}\")" },
+    { "file": "plugins/kanban/dashboard/plugin_api.py", "decorator": "@router.post(\"/tasks/{task_id}/comments\")" },
+    { "file": "plugins/kanban/dashboard/plugin_api.py", "decorator": "@router.post(\"/tasks/{task_id}/reclaim\")" },
+    { "file": "plugins/kanban/dashboard/plugin_api.py", "decorator": "@router.post(\"/runs/{run_id}/terminate\")" },
+    { "file": "hermes_cli/web_routers/status.py", "decorator": "@router.get(\"/api/health\")" },
+    { "file": "hermes_cli/web_routers/webapp.py", "decorator": "@router.post(\"/api/webapp/socket-ticket\")" },
+    { "file": "hermes_cli/web_routers/cron.py", "decorator": "@router.get(\"/api/cron/jobs\")" },
+    { "file": "hermes_cli/web_routers/cron.py", "decorator": "@router.put(\"/api/cron/jobs/{job_id}\")" },
+    { "file": "hermes_cli/web_routers/cron.py", "decorator": "@router.post(\"/api/cron/jobs/{job_id}/pause\")" },
+    { "file": "hermes_cli/web_routers/cron.py", "decorator": "@router.post(\"/api/cron/jobs/{job_id}/resume\")" },
+    { "file": "hermes_cli/web_routers/cron.py", "decorator": "@router.post(\"/api/cron/jobs/{job_id}/trigger\")" },
+    { "file": "hermes_cli/web_routers/analytics.py", "decorator": "@router.get(\"/api/analytics/usage\")" }
+  ],
+  "requiredSourceInvariants": [
+    {
+      "file": "plugins/kanban/dashboard/plugin_api.py",
+      "snippet": "class CommentBody(BaseModel):\n    body: str",
+      "reason": "Kanban comment payload uses `body` (not `text`)"
+    },
+    {
+      "file": "plugins/kanban/dashboard/plugin_api.py",
+      "snippet": "{\"task\": _task_dict(",
+      "reason": "Kanban create/patch endpoints wrap task responses in `{ task: ... }`"
+    },
+    {
+      "file": "hermes_cli/web_routers/status.py",
+      "snippet": "\"commit\": info.commit",
+      "reason": "GET /api/health reports the running server process's booted git commit SHA"
+    }
+  ]
+}

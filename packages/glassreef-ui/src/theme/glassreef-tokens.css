@@ -1,0 +1,79 @@
+/* GlassReef Industrial Theme Pack — Spatial Obsidian/Slate & Porcelain Command Surface + Glass Tokens */
+
+[data-theme-pack="glassreef-industrial"],
+[data-theme-pack="glassreef-industrial"][data-theme="dark"] {
+  --muse-bg: #080b11;
+  --muse-surface: #0f1420;
+  --muse-card: #151d2d;
+  --muse-pill: rgba(24, 34, 52, 0.82);
+  --muse-pill-solid: #1b2538;
+  --muse-border: rgba(148, 163, 184, 0.16);
+
+  --muse-text-primary: #f4f7fc;
+  --muse-text-secondary: #94a3b8;
+  --muse-text-muted: #64748b;
+
+  /* Spatial Glass & Depth Tokens */
+  --glassreef-glass-bg: rgba(17, 23, 36, 0.72);
+  --glassreef-glass-border: rgba(226, 232, 240, 0.12);
+  --glassreef-glass-blur: 18px;
+  --glassreef-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --glassreef-shadow-float: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glassreef-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Industrial Cyan / Electric Indigo Accent Scale (override via applyBrandAccent() or --glassreef-brand-*) */
+  --brand-violet-50: var(--glassreef-brand-50, #ecfeff);
+  --brand-violet-100: var(--glassreef-brand-100, #cffafe);
+  --brand-violet-200: var(--glassreef-brand-200, #67e8f9);
+  --brand-violet-500: var(--glassreef-brand-500, #06b6d4);
+  --brand-violet-600: var(--glassreef-brand-600, #0891b2);
+  --brand-violet-700: var(--glassreef-brand-700, #0e7490);
+  --brand-violet-900: var(--glassreef-brand-900, #164e63);
+
+  --glassreef-accent: var(--brand-violet-500);
+  --glassreef-accent-strong: var(--brand-violet-600);
+  --glassreef-accent-soft: color-mix(in srgb, var(--brand-violet-600) 18%, transparent);
+  --glassreef-accent-text: var(--brand-violet-200);
+
+  --accent-amber-500: #f59e0b;
+  --accent-amber-600: #d97706;
+  --status-green-500: #10b981;
+  --status-amber-500: #f59e0b;
+  --status-red-500: #ef4444;
+
+  /* Precision Spatial Radii */
+  --muse-radius-sm: 8px;
+  --muse-radius-md: 12px;
+  --muse-radius-lg: 14px;
+  --muse-radius-card: 16px;
+  --muse-radius-xl: 22px;
+}
+
+[data-theme-pack="glassreef-industrial"][data-theme="light"] {
+  --muse-bg: #f3f6fa;
+  --muse-surface: #ffffff;
+  --muse-card: #ffffff;
+  --muse-pill: rgba(232, 238, 246, 0.85);
+  --muse-pill-solid: #e8eef6;
+  --muse-border: rgba(15, 23, 42, 0.10);
+
+  --muse-text-primary: #0f172a;
+  --muse-text-secondary: #475569;
+  --muse-text-muted: #64748b;
+
+  --glassreef-glass-bg: rgba(255, 255, 255, 0.78);
+  --glassreef-glass-border: rgba(15, 23, 42, 0.08);
+  --glassreef-glass-blur: 18px;
+  --glassreef-shadow-card: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --glassreef-shadow-float: 0 12px 30px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --glassreef-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --brand-violet-200: var(--glassreef-brand-700, #0e7490);
+  --brand-violet-500: var(--glassreef-brand-600, #0284c7);
+  --brand-violet-600: var(--glassreef-brand-700, #0369a1);
+  --brand-violet-700: var(--glassreef-brand-900, #0c4a6e);
+  --glassreef-accent: var(--brand-violet-500);
+  --glassreef-accent-strong: var(--brand-violet-700);
+  --glassreef-accent-soft: color-mix(in srgb, var(--brand-violet-500) 13%, transparent);
+  --glassreef-accent-text: var(--brand-violet-700);
+}

@@ -1,0 +1,55 @@
+# Governed GlassReef Local Dev / Single-VM Stack (agentgateway.dev + glassreef-connect + Multiplexed SMB MCP Connectors)
+#
+# Quick start:
+#   npm run compile:blueprint -- --example smb --out ./gateway-out
+#   docker compose -f deploy/docker-compose.governed.yml up --build
+
+services:
+  glassreef-connect:
+    build:
+      context: ..
+      dockerfile: packages/glassreef-connect/Dockerfile
+    environment:
+      GLASSREEF_CONNECT_PORT: 3100
+      GLASSREEF_CONNECT_DB_PATH: /var/lib/glassreef-connect/connect.db
+      GLASSREEF_CONNECT_GATEWAY_KEYS_DIR: /work/gateway/keys
+      GLASSREEF_CONNECT_SANDBOX: ${GLASSREEF_CONNECT_SANDBOX:-1}
+      GLASSREEF_CONNECT_PUBLIC_URL: ${GLASSREEF_CONNECT_PUBLIC_URL:-http://localhost:3100}
+      GLASSREEF_CONNECT_MASTER_KEY: ${GLASSREEF_CONNECT_MASTER_KEY:-glassreef-local-dev-master-key}
+      GLASSREEF_CONNECT_INTERNAL_SECRET: ${GLASSREEF_CONNECT_INTERNAL_SECRET:-}
+    ports:
+      - "${GLASSREEF_CONNECT_PORT:-3100}:3100"
+    volumes:
+      - glassreef-connect-data:/var/lib/glassreef-connect
+      - ../gateway-out:/work/gateway
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  glassreef-gateway:
+    image: cr.agentgateway.dev/agentgateway@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
+    command: ["-f", "/work/gateway/agentgateway.yaml"]
+    ports:
+      - "${GLASSREEF_GATEWAY_PORT:-3000}:3000"
+    volumes:
+      - ../gateway-out:/work/gateway:ro
+    depends_on:
+      glassreef-connect:
+        condition: service_healthy
+      glassreef-mcp-connectors:
+        condition: service_started
+
+  glassreef-mcp-connectors:
+    build:
+      context: ..
+      dockerfile: packages/mcp-connectors/Dockerfile
+    environment:
+      GLASSREEF_MCP_CONNECTOR: ${GLASSREEF_MCP_CONNECTOR:-all}
+      PORT: 3200
+      GLASSREEF_CONNECT_URL: http://glassreef-connect:3100
+      GLASSREEF_CONNECT_INTERNAL_SECRET: ${GLASSREEF_CONNECT_INTERNAL_SECRET:-}
+
+volumes:
+  glassreef-connect-data:

@@ -1,0 +1,46 @@
+{
+  "name": "@glassreef/relay",
+  "version": "0.3.0",
+  "private": false,
+  "type": "module",
+  "description": "GlassReef Platform reusable Node HTTP/WS relay with per-target mTLS & Custom Root CA, RFC 8252 PKCE loopback broker, and Vite plugin for self-hosted Hermes Agent servers",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./index.js": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./relay": {
+      "types": "./dist/relay.d.ts",
+      "default": "./dist/relay.js"
+    },
+    "./relay.js": {
+      "types": "./dist/relay.d.ts",
+      "default": "./dist/relay.js"
+    },
+    "./pkce-loopback": {
+      "types": "./dist/pkce-loopback.d.ts",
+      "default": "./dist/pkce-loopback.js"
+    },
+    "./vite-plugin": {
+      "types": "./dist/vite-plugin.d.ts",
+      "default": "./dist/vite-plugin.js"
+    }
+  },
+  "peerDependencies": {
+    "vite": ">=6.0.0",
+    "ws": "^8.18.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  }
+}

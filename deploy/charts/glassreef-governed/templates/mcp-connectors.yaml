@@ -1,0 +1,161 @@
+{{- if eq (.Values.connectors.topology | default "multiplexed") "per-connector" }}
+{{- range $conn := .Values.connectors.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "glassreef-governed.fullname" $ }}-mcp-{{ $conn }}
+  labels:
+    {{- include "glassreef-governed.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: mcp-{{ $conn }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-{{ $conn }}
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "glassreef-governed.labels" $ | nindent 8 }}
+        app.kubernetes.io/name: mcp-{{ $conn }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mcp-{{ $conn }}
+          image: "{{ $.Values.connectors.image.repository }}:{{ $.Values.connectors.image.tag }}"
+          imagePullPolicy: {{ $.Values.connectors.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $.Values.connectors.port }}
+          env:
+            - name: GLASSREEF_MCP_CONNECTOR
+              value: {{ $conn | quote }}
+            - name: PORT
+              value: {{ $.Values.connectors.port | quote }}
+            {{- if $.Values.connect.enabled }}
+            # Human-Approval enforcement: write/destructive tools fail closed without a verifier.
+            - name: GLASSREEF_CONNECT_URL
+              value: "http://glassreef-connect:{{ $.Values.connect.port }}"
+            - name: GLASSREEF_CONNECT_INTERNAL_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.connect.existingSecret }}
+                  key: GLASSREEF_CONNECT_INTERNAL_SECRET
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml $.Values.connectors.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-{{ $conn }}
+  labels:
+    {{- include "glassreef-governed.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: mcp-{{ $conn }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: mcp-{{ $conn }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+  ports:
+    - name: http
+      port: {{ $.Values.connectors.port }}
+      targetPort: http
+{{- end }}
+{{- else if .Values.connectors.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "glassreef-governed.fullname" . }}-mcp-connectors
+  labels:
+    {{- include "glassreef-governed.labels" . | nindent 4 }}
+    app.kubernetes.io/name: glassreef-mcp-connectors
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: glassreef-mcp-connectors
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "glassreef-governed.labels" . | nindent 8 }}
+        app.kubernetes.io/name: glassreef-mcp-connectors
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: glassreef-mcp-connectors
+          image: "{{ .Values.connectors.image.repository }}:{{ .Values.connectors.image.tag }}"
+          imagePullPolicy: {{ .Values.connectors.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.connectors.port }}
+          env:
+            - name: GLASSREEF_MCP_CONNECTOR
+              value: {{ join "," .Values.connectors.enabled | quote }}
+            - name: PORT
+              value: {{ .Values.connectors.port | quote }}
+            {{- if .Values.connect.enabled }}
+            # Human-Approval enforcement: write/destructive tools fail closed without a verifier.
+            - name: GLASSREEF_CONNECT_URL
+              value: "http://glassreef-connect:{{ .Values.connect.port }}"
+            - name: GLASSREEF_CONNECT_INTERNAL_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.connect.existingSecret }}
+                  key: GLASSREEF_CONNECT_INTERNAL_SECRET
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.connectors.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: glassreef-mcp-connectors
+  labels:
+    {{- include "glassreef-governed.labels" . | nindent 4 }}
+    app.kubernetes.io/name: glassreef-mcp-connectors
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: glassreef-mcp-connectors
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: http
+      port: {{ .Values.connectors.port }}
+      targetPort: http
+{{- end }}

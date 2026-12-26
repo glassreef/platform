@@ -1,0 +1,44 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "useDefineForClassFields": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@glassreef/core": ["./packages/glassreef-core/src/index.ts"],
+      "@glassreef/core/*": ["./packages/glassreef-core/src/*"],
+      "@glassreef/ui": ["./packages/glassreef-ui/src/index.ts"],
+      "@glassreef/ui/*": ["./packages/glassreef-ui/src/*"],
+      "@glassreef/relay": ["./packages/glassreef-relay/src/index.ts"],
+      "@glassreef/relay/*": ["./packages/glassreef-relay/src/*"]
+    },
+    "types": ["vite/client", "vitest/globals"]
+  },
+  "include": [
+    "packages/glassreef-core/src",
+    "packages/glassreef-ui/src",
+    "apps/companion/src",
+    "apps/glassreef-web/src",
+    "tests",
+    "e2e",
+    "vite.config.ts",
+    "vite.glassreef.config.ts",
+    "vitest.config.ts",
+    "vitest.setup.ts",
+    "playwright.config.ts"
+  ],
+  "exclude": ["node_modules", "dist", "dist-glassreef", "dist-server", "packages/glassreef-relay"]
+}

@@ -1,0 +1,44 @@
+# GlassReef Platform — Enterprise Gateway Binding Reference (Mode 2 VPC / BYO Gateway)
+#
+# Supports three deployment topologies with zero vertical app code changes:
+#  1. Turnkey GlassReef (Default): bundled: true  (agentgateway.dev v1.8.1 handles LLM + MCP)
+#  2. Hybrid Enterprise:     bundled: true  (BYO LLM Gateway + GlassReef agentgateway/glassreef-connect for MCP)
+#  3. Full BYO Gateway:      bundled: false (Customer owns both LLM and MCP gateways)
+
+gateway:
+  bundled: true
+  image: cr.agentgateway.dev/agentgateway@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
+
+  # Independent LLM Egress Binding
+  llm:
+    provider: bundled-agentgateway # or "external-openai-compatible"
+    baseUrl: http://glassreef-gateway:3000/v1
+    auth:
+      # Supported modes: workload_identity | mtls | oauth2_client_credentials | mounted_header
+      mode: workload_identity
+      audience: api://corp-ai-gateway
+      # For mounted_header mode (e.g. Azure APIM / LiteLLM / Kong):
+      # headerName: Ocp-Apim-Subscription-Key
+      # secretRef:
+      #   name: corp-gateway-keys
+      #   key: hermes-llm-key
+    tls:
+      caBundleSecretRef: ""
+
+  # Independent MCP Egress Binding
+  mcp:
+    provider: bundled-agentgateway # or "external-streamable-http"
+    endpoints:
+      - name: glassreef-connectors
+        url: http://glassreef-gateway:3000/mcp
+        auth:
+          mode: mtls
+          clientCertSecretRef: hermes-mcp-client-cert
+
+connect:
+  enabled: true
+  # Leave databaseUrl empty for embedded SQLite (WAL) on a single-tenant RWO volume;
+  # set postgres://... for multi-replica HA VPC or GlassReef.
+  databaseUrl: ""
+  sandboxMode: false
+  publicBaseUrl: https://connect.customer.example.com

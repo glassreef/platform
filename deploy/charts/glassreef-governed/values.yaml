@@ -1,0 +1,93 @@
+# Default values for glassreef-governed (Turnkey Mode 2 Enterprise VPC / Mode 3 GlassReef)
+
+serviceAccount:
+  create: true
+  name: ""
+  # Cloud Workload Identity annotations for zero-static-secret BYO gateway auth:
+  #   AWS EKS IRSA:  eks.amazonaws.com/role-arn: arn:aws:iam::<acct>:role/glassreef-hermes
+  #   GCP GKE WIF:   iam.gke.io/gcp-service-account: glassreef-hermes@<proj>.iam.gserviceaccount.com
+  #   Azure AKS WI:  azure.workload.identity/client-id: <client-id>
+  annotations: {}
+
+gateway:
+  # Set bundled: false when customer brings their own LLM + MCP gateway (see values-byo-gateway.yaml)
+  bundled: true
+  replicas: 2
+  image:
+    repository: cr.agentgateway.dev/agentgateway
+    digest: sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
+    pullPolicy: IfNotPresent
+  port: 3000
+  configMapName: glassreef-agentgateway-config
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  # External BYO gateway bindings (used when bundled: false or Hybrid LLM-only BYO)
+  byo:
+    llmBaseUrl: ""
+    mcpUrl: ""
+    authMode: workload_identity # workload_identity | mtls | oauth2_client_credentials | mounted_header
+
+connect:
+  enabled: true
+  replicas: 1 # Multi-replica HA is not supported yet (in-memory JWKS / approvals / OAuth state)
+  image:
+    repository: ghcr.io/glassreef-web/glassreef-connect
+    tag: "0.3.1"
+    pullPolicy: IfNotPresent
+  port: 3100
+  publicBaseUrl: "https://connect.customer.example.com"
+  sandboxMode: false
+  # Secret containing GLASSREEF_CONNECT_MASTER_KEY (>=32 chars, unique), GLASSREEF_CONNECT_INTERNAL_SECRET,
+  # and GLASSREEF_CONNECT_API_TOKENS ("tenantId:token,..."). glassreef-connect refuses to start in live mode
+  # without all three. Compile the gateway with --internal-secret-env GLASSREEF_CONNECT_INTERNAL_SECRET.
+  existingSecret: "glassreef-connect-secrets"
+  # Only this tenant's LLM keys are written to the shared agentgateway key files.
+  gatewayTenantId: "tenant_default"
+  # Must stay empty: embedded SQLite (WAL) on a RWO PVC. PostgreSQL HA is not wired yet and the
+  # chart fails rendering if this is set.
+  databaseUrlSecretRef: ""
+  persistence:
+    size: 5Gi
+    storageClassName: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+connectors:
+  # "multiplexed" (default): 1 shared glassreef-mcp-connectors pod serving /mcp/<slug>.
+  # "per-connector": 1 dedicated Deployment + Service per connector (for strict K8s per-domain egress NetworkPolicy).
+  topology: multiplexed
+  image:
+    repository: ghcr.io/glassreef-web/glassreef-mcp-connectors
+    tag: "0.3.1"
+    pullPolicy: IfNotPresent
+  port: 3200
+  enabled:
+    - gmail
+    - calendar
+    - etsy
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+networkPolicy:
+  enabled: true
+  # Label selector matching your hermes-gateway StatefulSet pods
+  hermesPodSelector:
+    app.kubernetes.io/name: hermes-gateway
+  # Label selector matching your glassreef-web (@glassreef/relay) Deployment pods
+  webPodSelector:
+    app.kubernetes.io/name: glassreef-web

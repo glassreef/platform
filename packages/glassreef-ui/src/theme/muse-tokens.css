@@ -1,0 +1,224 @@
+/* Muse Design System — 5 Adaptive Canvases, Typography, Semantics & Accessibility */
+
+:root,
+[data-theme="dark"],
+[data-theme="dark"][data-canvas="oled"] {
+  color-scheme: dark;
+
+  /* Adaptive Canvas — OLED Black (default) */
+  --muse-bg: #000000;
+  --muse-surface: #141416;
+  --muse-card: #1c1c1e;
+  --muse-pill: rgba(34, 34, 37, 0.9);
+  --muse-pill-solid: #222225;
+  --muse-border: #2c2c2e;
+
+  /* Adaptive Text & Stone Scale (WCAG AA+ on dark canvases) */
+  --muse-text-primary: #fafaf9;
+  --muse-text-secondary: #a8a29e;
+  --muse-text-muted: #78716c;
+  --stone-50: #fafaf9;
+  --stone-200: #e7e5e4;
+  --stone-400: #a8a29e;
+  --stone-500: #9a948e;
+  --stone-700: #44403c;
+  --stone-900: #1c1917;
+
+  /* Brand Accent Scale (override via applyBrandAccent() or --glassreef-brand-*) */
+  --brand-violet-50: var(--glassreef-brand-50, #f5f3ff);
+  --brand-violet-100: var(--glassreef-brand-100, #ede9fe);
+  --brand-violet-200: var(--glassreef-brand-200, #ddd6fe);
+  --brand-violet-500: var(--glassreef-brand-500, #8b5cf6);
+  --brand-violet-600: var(--glassreef-brand-600, #7c3aed);
+  --brand-violet-700: var(--glassreef-brand-700, #6d28d9);
+  --brand-violet-900: var(--glassreef-brand-900, #4c1d95);
+
+  /* Semantic Vertical Accent Tokens (WCAG AA in both Dark & Light modes) */
+  --glassreef-accent: var(--brand-violet-500);
+  --glassreef-accent-strong: var(--brand-violet-600);
+  --glassreef-accent-soft: color-mix(in srgb, var(--brand-violet-600) 18%, transparent);
+  --glassreef-accent-text: var(--brand-violet-200);
+
+  /* Accents & Semantic Status */
+  --accent-amber-500: #f59e0b;
+  --accent-amber-600: #d97706;
+  --accent-orange-400: #fb923c;
+  --accent-orange-600: #ea580c;
+
+  --status-green-500: #10b981;
+  --status-amber-500: #f59e0b;
+  --status-red-500: #ef4444;
+
+  /* Signature Companion Gradients */
+  --muse-soul-gradient: linear-gradient(135deg, #a69a6b 0%, #6b6548 100%);
+  --muse-memory-gradient: linear-gradient(135deg, #1f4e79 0%, #3a7ca5 52%, #2b6cb0 100%);
+
+  /* Typography */
+  --muse-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --muse-font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --muse-font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+  --muse-font-body: var(--muse-font-sans);
+
+  /* Radii & Motion */
+  --muse-radius-sm: 8px;
+  --muse-radius-md: 12px;
+  --muse-radius-lg: 16px;
+  --muse-radius-card: 18px;
+  --muse-radius-xl: 24px;
+  --muse-radius-pill: 9999px;
+  --muse-transition-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --muse-transition-base: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Dark Canvas — Midnight */
+[data-theme="dark"][data-canvas="midnight"] {
+  --muse-bg: #07091a;
+  --muse-surface: #0f132b;
+  --muse-card: #161b38;
+  --muse-pill: rgba(31, 37, 73, 0.9);
+  --muse-pill-solid: #1f2549;
+  --muse-border: #28305a;
+}
+
+/* Dark Canvas — Graphite */
+[data-theme="dark"][data-canvas="graphite"] {
+  --muse-bg: #121214;
+  --muse-surface: #1a1a1d;
+  --muse-card: #222226;
+  --muse-pill: rgba(42, 42, 47, 0.9);
+  --muse-pill-solid: #2a2a2f;
+  --muse-border: #35353b;
+}
+
+/* Light Canvas — Warm Paper (default light) */
+[data-theme="light"],
+[data-theme="light"][data-canvas="warm-paper"] {
+  color-scheme: light;
+
+  --muse-bg: #fafaf9;
+  --muse-surface: #ffffff;
+  --muse-card: #f3f2f0;
+  --muse-pill: rgba(234, 232, 228, 0.94);
+  --muse-pill-solid: #eae8e4;
+  --muse-border: #e2dfda;
+
+  --muse-text-primary: #1c1917;
+  --muse-text-secondary: #57534e;
+  --muse-text-muted: #78716c;
+  --stone-50: #1c1917;
+  --stone-200: #292524;
+  --stone-400: #57534e;
+  --stone-500: #57534e;
+  --stone-700: #d6d3d1;
+  --stone-900: #fafaf9;
+
+  --brand-violet-200: var(--glassreef-brand-700, #6d28d9);
+  --brand-violet-500: var(--glassreef-brand-600, #7c3aed);
+  --glassreef-accent: var(--brand-violet-500);
+  --glassreef-accent-strong: var(--brand-violet-700);
+  --glassreef-accent-soft: color-mix(in srgb, var(--brand-violet-500) 14%, transparent);
+  --glassreef-accent-text: var(--brand-violet-700);
+
+  --accent-amber-500: #b45309;
+  --status-green-500: #15803d;
+  --status-amber-500: #b45309;
+  --status-red-500: #dc2626;
+}
+
+/* Light Canvas — Pure White */
+[data-theme="light"][data-canvas="white"] {
+  --muse-bg: #ffffff;
+  --muse-surface: #f8f8fa;
+  --muse-card: #f2f2f7;
+  --muse-pill: rgba(229, 229, 234, 0.94);
+  --muse-pill-solid: #e5e5ea;
+  --muse-border: #d8d8df;
+}
+
+/* 3 Selectable Font Stacks */
+[data-font="default"] {
+  --muse-font-body: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --muse-font-heading: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+[data-font="friendly"] {
+  --muse-font-body: "Plus Jakarta Sans", ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Quicksand", sans-serif;
+  --muse-font-heading: "Plus Jakarta Sans", ui-rounded, "SF Pro Rounded", sans-serif;
+}
+
+[data-font="editorial"] {
+  --muse-font-body: "Newsreader", "New York", Georgia, Cambria, "Times New Roman", serif;
+  --muse-font-heading: "Newsreader", "New York", Georgia, serif;
+}
+
+/* High-Contrast Accessibility Overrides */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme="dark"] {
+    --muse-surface: #1a1a1e;
+    --muse-card: #242428;
+    --muse-pill: #2c2c30;
+    --muse-pill-solid: #2c2c30;
+    --muse-border: #5a5a60;
+    --muse-text-primary: #ffffff;
+    --muse-text-secondary: #d6d3d1;
+    --muse-text-muted: #a8a29e;
+    --brand-violet-200: #f5f3ff;
+    --brand-violet-500: #a78bfa;
+    --accent-amber-500: #fbbf24;
+    --status-green-500: #4ade80;
+    --status-amber-500: #fbbf24;
+    --status-red-500: #f87171;
+  }
+
+  [data-theme="light"] {
+    --muse-card: #eae7e3;
+    --muse-pill: #dfdcd6;
+    --muse-pill-solid: #dfdcd6;
+    --muse-border: #78716c;
+    --muse-text-primary: #000000;
+    --muse-text-secondary: #292524;
+    --muse-text-muted: #44403c;
+    --brand-violet-200: #4c1d95;
+    --brand-violet-500: #5b21b6;
+    --accent-amber-500: #78350f;
+    --status-green-500: #14532d;
+    --status-amber-500: #78350f;
+    --status-red-500: #991b1b;
+  }
+}
+
+/* Reduced Motion Accessibility Overrides */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --muse-transition-fast: 0ms linear;
+    --muse-transition-base: 0ms linear;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Signature Utility Classes */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.muse-soul-gradient {
+  background-image: var(--muse-soul-gradient);
+}
+
+.muse-memory-gradient {
+  background-image: var(--muse-memory-gradient);
+}
+
+.muse-privacy-veil {
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}

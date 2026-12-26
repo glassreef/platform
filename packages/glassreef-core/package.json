@@ -1,0 +1,23 @@
+{
+  "name": "@glassreef/core",
+  "version": "0.3.0",
+  "private": false,
+  "type": "module",
+  "description": "GlassReef Platform headless TypeScript SDK for Hermes Agent servers (protocol, 3-tier GlassReefAuthProvider, mTLS/REST/WS transport, TenantGuard IndexedDB, security, stores, blueprint runtime, demo worlds)",
+  "files": [
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./lib/*": "./src/lib/*.ts",
+    "./store": "./src/store/index.ts",
+    "./store/*": "./src/store/*.ts"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.0.0",
+    "clsx": "^2.0.0",
+    "dexie": "^4.0.0",
+    "nanostores": "^1.0.0",
+    "tailwind-merge": "^3.0.0"
+  }
+}

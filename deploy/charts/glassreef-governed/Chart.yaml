@@ -1,0 +1,6 @@
+apiVersion: v2
+name: glassreef-governed
+description: Unified GlassReef Platform Control Plane — agentgateway.dev (Apache 2.0) + glassreef-connect OAuth/Approval Vault + Curated SMB MCP Connectors (Turnkey, Hybrid, or Full BYO Gateway)
+type: application
+version: 0.3.0
+appVersion: "0.3.0"
