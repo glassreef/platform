@@ -893,7 +893,7 @@ export function OnboardingScreen({
                     setRawUrl(e.target.value);
                     setProbeError(null);
                   }}
-                  placeholder="https://hermes.example.com or 127.0.0.1:9120"
+                  placeholder="https://reef.example.com or 127.0.0.1:9120"
                   autoComplete="url"
                   className="min-h-11 flex-1 rounded-[var(--muse-radius-md)] border border-[var(--muse-border)] bg-[var(--muse-card)] px-3.5 text-sm text-[var(--muse-text-primary)] placeholder:text-[var(--muse-text-muted)] focus:border-[var(--brand-violet-500)] focus:outline-none"
                 />

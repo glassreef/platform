@@ -181,7 +181,7 @@ describe('Tier-3 Brand-Configurable OnboardingScreen & ServerSecurityModal', () 
     const broker = new PkceLoopbackBroker();
     try {
       const started = await broker.startFlow({
-        baseUrl: 'https://hermes.example.com',
+        baseUrl: 'https://reef.example.com',
         codeChallenge: 'cc_test_123',
         state: 'st-ephemeral',
       });
@@ -307,7 +307,7 @@ describe('Tier-3 Brand-Configurable OnboardingScreen & ServerSecurityModal', () 
 
     const boards = await client.listKanbanBoards({
       id: 'srv-live-1',
-      baseUrl: 'https://hermes.example.com',
+      baseUrl: 'https://reef.example.com',
       useRelay: true,
       authType: 'password',
     });
@@ -319,7 +319,7 @@ describe('Tier-3 Brand-Configurable OnboardingScreen & ServerSecurityModal', () 
     // Now test unrecoverable 401 -> fires onUnauthorized & surfaces SessionExpiredBanner + ConnectionStatusPill
     await vault.deleteCredentials('srv-expired-2');
     const unauthRes = await client.withValidBearerRetry(
-      { id: 'srv-expired-2', baseUrl: 'https://hermes.example.com', useRelay: false },
+      { id: 'srv-expired-2', baseUrl: 'https://reef.example.com', useRelay: false },
       '/api/sessions',
     );
     expect(unauthRes.status).toBe(401);
@@ -328,7 +328,7 @@ describe('Tier-3 Brand-Configurable OnboardingScreen & ServerSecurityModal', () 
     $activeServer.set({
       id: 'srv-expired-2',
       name: 'Lemon Live Gateway',
-      baseUrl: 'https://hermes.example.com',
+      baseUrl: 'https://reef.example.com',
       isActive: true,
       isDemo: false,
       authRequired: true,

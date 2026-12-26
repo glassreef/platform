@@ -72,8 +72,8 @@ export function createGlassReefAppViteConfig(options: {
 }
 
 export default createGlassReefAppViteConfig({
-  appDir: 'apps/companion',
-  outDir: 'dist',
+  appDir: 'apps/glassreef-web',
+  outDir: 'dist-glassreef',
   devPort: 5173,
   previewPort: 4173,
 });

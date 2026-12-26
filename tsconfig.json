@@ -30,7 +30,6 @@
   "include": [
     "packages/glassreef-core/src",
     "packages/glassreef-ui/src",
-    "apps/companion/src",
     "apps/glassreef-web/src",
     "tests",
     "e2e",

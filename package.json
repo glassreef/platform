@@ -5,26 +5,19 @@
   "description": "GlassReef Platform — Sovereign, observable glass-wall web UI, SDK, and relay for federated AI agent fleets",
   "type": "module",
   "license": "Apache-2.0",
-  "packageManager": "pnpm@12.15.0",
-  "volta": {
-    "node": "26.2.0",
-    "pnpm": "12.15.0"
-  },
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "dev": "vite",
-    "dev:companion": "vite",
+    "dev": "vite --config vite.glassreef.config.ts",
     "dev:glassreef": "vite --config vite.glassreef.config.ts",
-    "dev:static": "HERMES_STATIC_ONLY=1 vite",
-    "build:companion": "vite build",
+    "dev:static": "HERMES_STATIC_ONLY=1 vite --config vite.glassreef.config.ts",
     "build:glassreef": "vite build --config vite.glassreef.config.ts",
     "build:server": "tsc -p tsconfig.server.json",
-    "build": "tsc --noEmit && npm run build:companion && npm run build:glassreef && npm run build:server",
-    "start": "node dist-server/index.js",
+    "build": "tsc --noEmit && npm run build:glassreef && npm run build:server",
+    "start": "GLASSREEF_APP=glassreef-web node dist-server/index.js",
     "start:glassreef": "GLASSREEF_APP=glassreef-web node dist-server/index.js",
-    "preview": "vite preview",
+    "preview": "vite preview --config vite.glassreef.config.ts",
     "preview:glassreef": "vite preview --config vite.glassreef.config.ts",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
     "lint": "oxlint packages apps tests",

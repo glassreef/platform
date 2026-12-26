@@ -14,11 +14,12 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=4173
+ENV GLASSREEF_APP=glassreef-web
+ENV GLASSREEF_DIST_DIR=/app/dist-glassreef
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/dist-glassreef ./dist-glassreef
 COPY --from=builder /app/dist-server ./dist-server
 
