@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Regression suite for the 2026-12-18 connector security review:
  *  C1 approval gate fail-closed · C2 relay proxy traversal · C3 public API auth + server-side tenant
