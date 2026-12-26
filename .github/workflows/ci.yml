@@ -22,24 +22,22 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "22"
-
-      - name: Install pnpm 12.15.0
-        run: npm install -g pnpm@12.15.0
+          cache: "npm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Typecheck and lint
-        run: pnpm run check:lint
+        run: npm run check:lint
 
       - name: Run unit tests
-        run: pnpm run test
+        run: npm run test
 
       - name: Build production client and relay server
-        run: pnpm run build
+        run: npm run build
 
       - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium
 
       - name: Run E2E smoke tests
-        run: pnpm run test:e2e
+        run: npm run test:e2e

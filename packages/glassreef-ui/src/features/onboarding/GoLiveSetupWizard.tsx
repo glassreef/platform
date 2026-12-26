@@ -15,7 +15,7 @@ import {
   Server,
   ShieldCheck,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { GlassReefBlueprint } from '@glassreef/core/lib/blueprint/blueprint';
 import {
@@ -145,7 +145,7 @@ export function GoLiveSetupWizard({
 
   const isLive = Boolean(activeServer && !activeServer.isDemo);
 
-  const refreshRemoteMcps = async () => {
+  const refreshRemoteMcps = useCallback(async () => {
     if (!activeServer || activeServer.isDemo) return;
     try {
       const [srvs, tools] = await Promise.all([
@@ -157,13 +157,18 @@ export function GoLiveSetupWizard({
     } catch {
       // ignore if server does not expose remote MCP endpoints
     }
-  };
+  }, [activeServer]);
 
   useEffect(() => {
-    if (open && isLive) {
-      void refreshRemoteMcps();
-    }
-  }, [open, isLive, activeServer?.id]);
+    if (!open || !isLive) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void refreshRemoteMcps();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, isLive, refreshRemoteMcps]);
 
   const handleRegisterRemoteMcp = async () => {
     if (!activeServer || activeServer.isDemo) return;

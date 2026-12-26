@@ -239,7 +239,7 @@ export function ConnectorsModal({
     return () => {
       cancelled = true;
     };
-  }, [open, profileName]);
+  }, [open, profileName, refreshRemoteMcps]);
 
   const handleConnectApp = async (slug: string, appName: string) => {
     setBusyAppSlug(slug);
