@@ -52,7 +52,7 @@ function GlassReefAppShellRoot() {
               mode="initial"
               appTitle="GlassReef"
               appSubtitle="Sign in to your GlassReef Control Plane or connect a self-hosted GlassReef server."
-              logoUrl="/icons/glassreef-icon.svg"
+              logoUrl="/icons/glassreef-icon-192.png"
               suggestedServer={resolveLocalSuggestedServer(import.meta.env)}
               showDemoButton={false}
             />

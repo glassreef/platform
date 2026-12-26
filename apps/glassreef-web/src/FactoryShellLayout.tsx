@@ -241,7 +241,7 @@ export function FactoryShellLayout() {
         mode="add"
         appTitle="GlassReef"
         appSubtitle="Connect an GlassReef Control Plane or self-hosted GlassReef server."
-        logoUrl="/icons/glassreef-icon.svg"
+        logoUrl="/icons/glassreef-icon-192.png"
         showDemoButton={false}
         onCancel={() => setAddServerOpen(false)}
         onComplete={() => setAddServerOpen(false)}
