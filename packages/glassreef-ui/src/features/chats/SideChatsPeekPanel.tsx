@@ -125,6 +125,12 @@ export function SideChatsPeekPanel({
       const nextKey = await createSideChat(companion.profileName, 'New Chat');
       onSelectChat(companion.profileName, nextKey);
       onOpenChange(false);
+    } catch (err: unknown) {
+      showToast({
+        title: 'Could not start new chat',
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'danger',
+      });
     } finally {
       setCreating(false);
     }
