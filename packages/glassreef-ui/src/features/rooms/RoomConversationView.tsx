@@ -30,7 +30,10 @@ import {
   type GroupAvatarMember,
 } from '@glassreef/ui/components/ui';
 import { EditorialMarkdown } from '../chats/EditorialMarkdown';
-import type { FederationPeerDto } from '@glassreef/core/lib/network/cloud-studio-client';
+import type {
+  FederationPeerAgentDto,
+  FederationPeerDto,
+} from '@glassreef/core/lib/network/cloud-studio-client';
 import { readString, type JsonObject, type RoomEventDto } from '@glassreef/core/lib/protocol/dtos';
 import {
   $activeServer,
@@ -41,6 +44,7 @@ import {
   $roomStateById,
   $speakingMessageId,
   continueRoom,
+  fetchFederationPeerAgents,
   fetchFederationPeers,
   openRoom,
   resolveRoomAction,
@@ -94,6 +98,8 @@ export function RoomConversationView({
   const [disbandOpen, setDisbandOpen] = useState(false);
   const [federationPeers, setFederationPeers] = useState<readonly FederationPeerDto[]>([]);
   const [selectedPeerId, setSelectedPeerId] = useState<string>('');
+  const [remotePeerAgents, setRemotePeerAgents] = useState<readonly FederationPeerAgentDto[]>([]);
+  const [remoteAgentsLoading, setRemoteAgentsLoading] = useState(false);
   const [peerRelayNotice, setPeerRelayNotice] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -122,6 +128,35 @@ export function RoomConversationView({
       cancelled = true;
     };
   }, [activeServer?.id, roomId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedPeerId) {
+      setRemotePeerAgents([]);
+      return;
+    }
+    const peer = federationPeers.find((p) => p.peer_tenant_id === selectedPeerId);
+    if (!peer) {
+      setRemotePeerAgents([]);
+      return;
+    }
+    setRemoteAgentsLoading(true);
+    void fetchFederationPeerAgents(peer.peer_id)
+      .then((res) => {
+        if (!cancelled) {
+          setRemotePeerAgents(res.agents ?? []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setRemotePeerAgents([]);
+      })
+      .finally(() => {
+        if (!cancelled) setRemoteAgentsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPeerId, federationPeers]);
 
   const room = useMemo(
     () => rooms.find((r) => r.room_id === roomId) ?? null,
@@ -538,6 +573,30 @@ export function RoomConversationView({
               </label>
             )}
           </div>
+          {selectedPeerId ? (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muse-text-muted)]">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--status-green-400)]">
+                Remote bots:
+              </span>
+              {remoteAgentsLoading ? (
+                <span>Loading Agent Card…</span>
+              ) : remotePeerAgents.length > 0 ? (
+                remotePeerAgents.map((ra, idx) => (
+                  <button
+                    key={`${ra.profile}:${idx}`}
+                    type="button"
+                    title={ra.role || ra.display_name}
+                    onClick={() => insertMention(ra.profile)}
+                    className="rounded-full border border-[var(--status-green-500)]/35 bg-[var(--status-green-500)]/10 px-2 py-0.5 font-mono text-[11px] text-[var(--status-green-300)] hover:opacity-90 cursor-pointer"
+                  >
+                    @{ra.profile}
+                  </button>
+                ))
+              ) : (
+                <span>No remote agents advertised in Agent Card</span>
+              )}
+            </div>
+          ) : null}
           {peerRelayNotice ? (
             <div className="font-mono text-[11px] text-[var(--muse-text-muted)]">
               {peerRelayNotice}

@@ -22,6 +22,8 @@ import {
   type MatrixSyncResponse,
   type FactoryIncidentDto,
   type FactoryProposalDto,
+  type FederationPeerAgentDto,
+  type FederationPeerAgentsResponse,
   type FederationPeerDto,
   type FederationPeersResponse,
   type IdentityProvidersResponse,
@@ -278,3 +280,11 @@ export async function sendFederatedRoomMessageAction(
 ): Promise<{ ok: boolean; status_code?: number; target_url?: string }> {
   return cloudStudioClient.sendFederatedRoomMessage(requireLiveServer(), roomId, payload);
 }
+
+export async function fetchFederationPeerAgents(
+  peerId: string,
+): Promise<FederationPeerAgentsResponse> {
+  return cloudStudioClient.getFederationPeerAgents(requireLiveServer(), peerId);
+}
+
+export type { FederationPeerAgentDto, FederationPeerAgentsResponse };

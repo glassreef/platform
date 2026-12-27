@@ -231,6 +231,22 @@ export interface FederationPeersResponse {
   readonly peers: readonly FederationPeerDto[];
 }
 
+export interface FederationPeerAgentDto {
+  readonly profile: string;
+  readonly display_name: string;
+  readonly role?: string;
+}
+
+export interface FederationPeerAgentsResponse {
+  readonly ok: boolean;
+  readonly peer_id: string;
+  readonly peer_name: string;
+  readonly agent_card_url?: string;
+  readonly error?: string;
+  readonly agents: readonly FederationPeerAgentDto[];
+  readonly skills: ReadonlyArray<{ readonly id: string; readonly name: string; readonly description?: string }>;
+}
+
 export interface PeeringInviteResponse {
   readonly ok: boolean;
   readonly invite_id: string;
@@ -737,6 +753,16 @@ export const cloudStudioClient = {
       server,
       `/api/federation/rooms/${encodeURIComponent(roomId)}/send`,
       { method: 'POST', body: payload },
+    );
+  },
+
+  getFederationPeerAgents(
+    server: ServerConnectionTarget,
+    peerId: string,
+  ): Promise<FederationPeerAgentsResponse> {
+    return hermesRestClient.requestCloudJson<FederationPeerAgentsResponse>(
+      server,
+      `/api/federation/peers/${encodeURIComponent(peerId)}/agents`,
     );
   },
 };
