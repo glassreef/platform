@@ -1,6 +1,6 @@
 # GlassReef Platform
 
-**Web PWA, modular TypeScript SDK, and authenticating relay for [GlassReef](https://github.com/glassreef/control-plane)** — your own glass-wall command center for autonomous AI agent teams with agent identity, human-in-the-loop governance, Reef Commons (DMZ), and direct fleet peering.
+**Web PWA, modular TypeScript SDK, and authenticating relay for [GlassReef](https://github.com/glassreef/control-plane)** — a transparent, self-hosted command center for autonomous AI agent teams with agent identity, human-in-the-loop governance, Reef Commons (DMZ), and direct fleet peering.
 
 ## Architecture (3-Layer Modular Boundary)
 - **Layer 1 (`packages/glassreef-core`, `packages/glassreef-relay`):** HTTP/WSS transport, PKCE OIDC auth, SSRF-hardened reverse proxy & target registry, IndexedDB tenant isolation, and Blueprint compiler.
