@@ -30,6 +30,7 @@ import {
 } from '@glassreef/ui/components/ui';
 import type { CompanionRow, ConversationRow } from '@glassreef/core/lib/db/schema';
 import {
+  $archivedConversations,
   $conversations,
   $streamingPhaseByConversation,
   archiveConversation,
@@ -58,6 +59,7 @@ export function SideChatsPeekPanel({
   onSelectChat,
 }: SideChatsPeekPanelProps) {
   const conversations = useStore($conversations);
+  const archivedConversations = useStore($archivedConversations);
   const streamingPhases = useStore($streamingPhaseByConversation);
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
@@ -67,10 +69,10 @@ export function SideChatsPeekPanel({
 
   const allProfileChats = useMemo(
     () =>
-      conversations
+      [...conversations, ...archivedConversations]
         .filter((c) => !c.isRoom && c.profileName === companion.profileName)
         .toSorted((a, b) => b.updatedAt - a.updatedAt),
-    [conversations, companion.profileName],
+    [conversations, archivedConversations, companion.profileName],
   );
 
   const activeTotalCount = useMemo(

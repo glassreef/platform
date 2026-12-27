@@ -870,16 +870,18 @@ export async function pinConversation(
   const existing = await hermesDb.conversations.get([server.id, profileName, sessionKey]);
   if (!existing) return;
 
+  let nextRevision = existing.revision;
   if (!server.isDemo && !existing.isRoom) {
-    await hermesRestClient.patchSession(
+    const snap = await hermesRestClient.patchSession(
       server,
       sessionKey,
       { pinned, expected_revision: existing.revision },
       profileName,
     );
+    if (snap.revision !== undefined) nextRevision = snap.revision;
   }
 
-  await tenantGuard.putRow(ctx, 'conversations', { ...existing, pinned });
+  await tenantGuard.putRow(ctx, 'conversations', { ...existing, pinned, revision: nextRevision });
   await refreshConversationsFromDb();
 }
 
@@ -895,16 +897,22 @@ export async function renameConversation(
   const existing = await hermesDb.conversations.get([server.id, profileName, sessionKey]);
   if (!existing) return;
 
+  let nextRevision = existing.revision;
   if (!server.isDemo && !existing.isRoom) {
-    await hermesRestClient.patchSession(
+    const snap = await hermesRestClient.patchSession(
       server,
       sessionKey,
       { title: title.trim(), expected_revision: existing.revision },
       profileName,
     );
+    if (snap.revision !== undefined) nextRevision = snap.revision;
   }
 
-  await tenantGuard.putRow(ctx, 'conversations', { ...existing, title: title.trim() });
+  await tenantGuard.putRow(ctx, 'conversations', {
+    ...existing,
+    title: title.trim(),
+    revision: nextRevision,
+  });
   await refreshConversationsFromDb();
 }
 
@@ -919,16 +927,22 @@ export async function archiveConversation(
   const existing = await hermesDb.conversations.get([server.id, profileName, sessionKey]);
   if (!existing) return;
 
+  let nextRevision = existing.revision;
   if (!server.isDemo && !existing.isRoom) {
-    await hermesRestClient.patchSession(
+    const snap = await hermesRestClient.patchSession(
       server,
       sessionKey,
       { archived: true, expected_revision: existing.revision },
       profileName,
     );
+    if (snap.revision !== undefined) nextRevision = snap.revision;
   }
 
-  await tenantGuard.putRow(ctx, 'conversations', { ...existing, archived: true });
+  await tenantGuard.putRow(ctx, 'conversations', {
+    ...existing,
+    archived: true,
+    revision: nextRevision,
+  });
   $undoArchiveBanner.set({
     serverId: server.id,
     profileName,
@@ -957,16 +971,22 @@ export async function unarchiveConversation(
   const existing = await hermesDb.conversations.get([server.id, profileName, sessionKey]);
   if (!existing) return;
 
+  let nextRevision = existing.revision;
   if (!server.isDemo && !existing.isRoom) {
-    await hermesRestClient.patchSession(
+    const snap = await hermesRestClient.patchSession(
       server,
       sessionKey,
       { archived: false, expected_revision: existing.revision },
       profileName,
     );
+    if (snap.revision !== undefined) nextRevision = snap.revision;
   }
 
-  await tenantGuard.putRow(ctx, 'conversations', { ...existing, archived: false });
+  await tenantGuard.putRow(ctx, 'conversations', {
+    ...existing,
+    archived: false,
+    revision: nextRevision,
+  });
   await refreshConversationsFromDb();
 }
 
