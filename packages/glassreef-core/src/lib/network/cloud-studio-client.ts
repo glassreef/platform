@@ -275,6 +275,45 @@ export interface CommonsSyncResponse {
   readonly results: readonly Record<string, unknown>[];
 }
 
+export interface MatrixDraftDto {
+  readonly id: string;
+  readonly card_id: string;
+  readonly channel: string;
+  readonly room_id: string;
+  readonly in_reply_to_event_id: string;
+  readonly sender_mxid: string;
+  readonly target_profile: string;
+  readonly incoming_text: string;
+  readonly draft_text: string;
+  readonly status: 'pending_approval' | 'posted' | 'rejected' | string;
+  readonly reply_mode: string;
+  readonly created_at: string;
+  readonly posted_event_id?: string | null;
+  readonly posted_at?: string | null;
+  readonly rejected_at?: string | null;
+  readonly drafted_by_agent?: boolean;
+  readonly drafted_model?: string | null;
+}
+
+export interface MatrixStatusResponse {
+  readonly ok: boolean;
+  readonly configured: boolean;
+  readonly matrix_url: string | null;
+  readonly bot_user_id: string | null;
+  readonly reply_mode: string;
+  readonly federation_mode: string;
+  readonly next_batch?: string | null;
+  readonly pending_drafts: readonly MatrixDraftDto[];
+  readonly total_drafts: number;
+}
+
+export interface MatrixSyncResponse {
+  readonly ok: boolean;
+  readonly fetched: number;
+  readonly next_batch?: string | null;
+  readonly results: readonly Record<string, unknown>[];
+}
+
 export interface IdentityProvidersResponse {
   readonly oidc_enabled: boolean;
   readonly trusted_issuers: ReadonlyArray<{
@@ -613,6 +652,72 @@ export const cloudStudioClient = {
     return hermesRestClient.requestCloudJson<{ ok: boolean; posted: Record<string, unknown> }>(
       server,
       '/api/commons/post',
+      { method: 'POST', body: payload },
+    );
+  },
+
+  getMatrixStatus(server: ServerConnectionTarget): Promise<MatrixStatusResponse> {
+    return hermesRestClient.requestCloudJson<MatrixStatusResponse>(
+      server,
+      '/api/matrix/status',
+    );
+  },
+
+  syncMatrixRooms(
+    server: ServerConnectionTarget,
+    payload: { profile?: string; access_token?: string } = {},
+  ): Promise<MatrixSyncResponse> {
+    return hermesRestClient.requestCloudJson<MatrixSyncResponse>(
+      server,
+      '/api/matrix/sync',
+      { method: 'POST', body: payload },
+    );
+  },
+
+  generateMatrixDraft(
+    server: ServerConnectionTarget,
+    draftId: string,
+  ): Promise<{ ok: boolean; draft: MatrixDraftDto }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; draft: MatrixDraftDto }>(
+      server,
+      `/api/matrix/drafts/${encodeURIComponent(draftId)}/generate`,
+      { method: 'POST' },
+    );
+  },
+
+  approveMatrixDraft(
+    server: ServerConnectionTarget,
+    draftId: string,
+    payload: { text?: string; access_token?: string } = {},
+  ): Promise<{ ok: boolean; draft: MatrixDraftDto; posted: Record<string, unknown> }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      draft: MatrixDraftDto;
+      posted: Record<string, unknown>;
+    }>(server, `/api/matrix/drafts/${encodeURIComponent(draftId)}/approve`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+
+  rejectMatrixDraft(
+    server: ServerConnectionTarget,
+    draftId: string,
+  ): Promise<{ ok: boolean; draft: MatrixDraftDto }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; draft: MatrixDraftDto }>(
+      server,
+      `/api/matrix/drafts/${encodeURIComponent(draftId)}/reject`,
+      { method: 'POST' },
+    );
+  },
+
+  sendMatrixMessage(
+    server: ServerConnectionTarget,
+    payload: { room_id: string; text: string; in_reply_to_event_id?: string; access_token?: string },
+  ): Promise<{ ok: boolean; posted: Record<string, unknown> }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; posted: Record<string, unknown> }>(
+      server,
+      '/api/matrix/send',
       { method: 'POST', body: payload },
     );
   },

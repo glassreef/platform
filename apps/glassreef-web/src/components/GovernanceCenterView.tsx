@@ -10,6 +10,7 @@ import {
   KeyRound,
   Link2,
   Loader2,
+  MessageSquare,
   Play,
   Plug,
   Plus,
@@ -37,6 +38,8 @@ import type {
   FactoryIncidentDto,
   FactoryProposalDto,
   FederationPeerDto,
+  MatrixDraftDto,
+  MatrixStatusResponse,
   RemoteMcpServerDto,
 } from '@glassreef/core/lib/network/cloud-studio-client';
 import { cn } from '@glassreef/core/lib/utils/cn';
@@ -45,6 +48,7 @@ import {
   addCloudMemoryAction,
   approveCloudSkillAction,
   approveCommonsDraftAction,
+  approveMatrixDraftAction,
   createPeeringInviteAction,
   exportAuditToGcsAction,
   fetchAuditEvents,
@@ -54,18 +58,23 @@ import {
   fetchCommonsStatus,
   fetchFactoryGovernance,
   fetchFederationPeers,
+  fetchMatrixStatus,
   fetchRemoteMcpServers,
   generateCommonsDraftAction,
+  generateMatrixDraftAction,
   pollCloudSandboxAction,
   postCommonsStatusAction,
   registerRemoteMcpServerAction,
   rejectCommonsDraftAction,
+  rejectMatrixDraftAction,
   revokeFederationPeerAction,
   rollbackCloudSkillAction,
   runCloudCuratorAction,
   runCloudSandboxAction,
+  sendMatrixMessageAction,
   startRemoteMcpOAuthAction,
   syncCommonsMentionsAction,
+  syncMatrixRoomsAction,
 } from '@glassreef/core/store';
 
 type GovernanceTab =
@@ -76,6 +85,7 @@ type GovernanceTab =
   | 'mcp'
   | 'audit'
   | 'commons'
+  | 'matrix'
   | 'federation';
 
 export function GovernanceCenterView() {
@@ -126,6 +136,14 @@ export function GovernanceCenterView() {
   const [commonsPostText, setCommonsPostText] = useState('');
   const [commonsVisibility, setCommonsVisibility] = useState('public');
 
+  // Matrix Commons (Tier-1 DMZ Federated Group Chat)
+  const [matrixStatus, setMatrixStatus] = useState<MatrixStatusResponse | null>(null);
+  const [matrixBusy, setMatrixBusy] = useState(false);
+  const [matrixGeneratingId, setMatrixGeneratingId] = useState<string | null>(null);
+  const [matrixDraftEdits, setMatrixDraftEdits] = useState<Record<string, string>>({});
+  const [matrixRoomIdInput, setMatrixRoomIdInput] = useState('');
+  const [matrixPostText, setMatrixPostText] = useState('');
+
   // Direct Fleet Peering (Tier-2 Advanced)
   const [peers, setPeers] = useState<readonly FederationPeerDto[]>([]);
   const [agentCardUrl, setAgentCardUrl] = useState('');
@@ -136,7 +154,7 @@ export function GovernanceCenterView() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [sk, gov, mem, mcp, aud, fedRes, cmnRes] = await Promise.all([
+      const [sk, gov, mem, mcp, aud, fedRes, cmnRes, mtxRes] = await Promise.all([
         fetchCloudSkills(),
         fetchFactoryGovernance(),
         fetchCloudMemories(),
@@ -144,6 +162,7 @@ export function GovernanceCenterView() {
         fetchAuditEvents(),
         fetchFederationPeers(),
         fetchCommonsStatus().catch(() => null),
+        fetchMatrixStatus().catch(() => null),
       ]);
       setSkills(sk);
       setIncidents(gov.incidents);
@@ -156,6 +175,7 @@ export function GovernanceCenterView() {
       setAgentCardUrl(fedRes.agent_card_url);
       setWebhookBaseUrl(fedRes.webhook_base_url);
       setCommonsStatus(cmnRes);
+      setMatrixStatus(mtxRes);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load cloud governance data.');
@@ -174,8 +194,9 @@ export function GovernanceCenterView() {
       fetchAuditEvents(),
       fetchFederationPeers(),
       fetchCommonsStatus().catch(() => null),
+      fetchMatrixStatus().catch(() => null),
     ])
-      .then(([sk, gov, mem, mcp, aud, fedRes, cmnRes]) => {
+      .then(([sk, gov, mem, mcp, aud, fedRes, cmnRes, mtxRes]) => {
         if (cancelled) return;
         setSkills(sk);
         setIncidents(gov.incidents);
@@ -188,6 +209,7 @@ export function GovernanceCenterView() {
         setAgentCardUrl(fedRes.agent_card_url);
         setWebhookBaseUrl(fedRes.webhook_base_url);
         setCommonsStatus(cmnRes);
+        setMatrixStatus(mtxRes);
         setError(null);
       })
       .catch((err: unknown) => {
@@ -481,6 +503,85 @@ export function GovernanceCenterView() {
     }
   };
 
+  const handleSyncMatrix = async () => {
+    setMatrixBusy(true);
+    setError(null);
+    try {
+      const res = await syncMatrixRoomsAction();
+      setNotice(`Synced ${res.fetched} message(s) from Matrix Commons.`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to sync Matrix Commons rooms.');
+    } finally {
+      setMatrixBusy(false);
+    }
+  };
+
+  const handleGenerateMatrixDraft = async (draft: MatrixDraftDto) => {
+    setMatrixGeneratingId(draft.id);
+    setMatrixBusy(true);
+    setError(null);
+    try {
+      const res = await generateMatrixDraftAction(draft.id);
+      setMatrixDraftEdits((prev) => ({ ...prev, [draft.id]: res.draft.draft_text }));
+      setNotice(`Generated zero-tool agent draft for ${draft.sender_mxid} — review before posting.`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to generate Matrix agent draft.');
+    } finally {
+      setMatrixGeneratingId(null);
+      setMatrixBusy(false);
+    }
+  };
+
+  const handleApproveMatrixDraft = async (draft: MatrixDraftDto) => {
+    setMatrixBusy(true);
+    setError(null);
+    try {
+      const text = (matrixDraftEdits[draft.id] ?? draft.draft_text).trim();
+      await approveMatrixDraftAction(draft.id, { text });
+      setNotice(`Approved and sent Matrix reply to ${draft.room_id}.`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to approve Matrix draft.');
+    } finally {
+      setMatrixBusy(false);
+    }
+  };
+
+  const handleRejectMatrixDraft = async (draft: MatrixDraftDto) => {
+    setMatrixBusy(true);
+    setError(null);
+    try {
+      await rejectMatrixDraftAction(draft.id);
+      setNotice(`Rejected Matrix draft for ${draft.sender_mxid}.`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reject Matrix draft.');
+    } finally {
+      setMatrixBusy(false);
+    }
+  };
+
+  const handleSendMatrixMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const roomId = matrixRoomIdInput.trim();
+    const text = matrixPostText.trim();
+    if (!roomId || !text) return;
+    setMatrixBusy(true);
+    setError(null);
+    try {
+      await sendMatrixMessageAction({ room_id: roomId, text });
+      setMatrixPostText('');
+      setNotice(`Sent message to Matrix room ${roomId}.`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to send Matrix room message.');
+    } finally {
+      setMatrixBusy(false);
+    }
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--muse-bg)]">
       {/* Header */}
@@ -509,6 +610,12 @@ export function GovernanceCenterView() {
             icon={<Globe className="h-3.5 w-3.5" />}
             label={`Reef Commons (${commonsStatus?.pending_drafts.length ?? 0})`}
             onClick={() => setTab('commons')}
+          />
+          <GovTab
+            active={tab === 'matrix'}
+            icon={<MessageSquare className="h-3.5 w-3.5" />}
+            label={`Matrix Commons (${matrixStatus?.pending_drafts.length ?? 0})`}
+            onClick={() => setTab('matrix')}
           />
           <GovTab active={tab === 'federation'} icon={<Link2 className="h-3.5 w-3.5" />} label={`Fleet Peering (${peers.length})`} onClick={() => setTab('federation')} />
         </div>
@@ -1229,6 +1336,189 @@ export function GovernanceCenterView() {
                 >
                   <Send className="mr-1.5 h-3.5 w-3.5" />
                   Post to Commons
+                </Button>
+              </div>
+            </form>
+          </div>
+        ) : null}
+
+        {/* MATRIX COMMONS (TIER-1 DMZ FEDERATED GROUP CHAT) */}
+        {!loading && tab === 'matrix' ? (
+          <div className="mx-auto max-w-5xl space-y-4">
+            <div className="space-y-2 rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-[var(--muse-text-primary)]">
+                    Matrix Commons (Tier-1 DMZ — Federated Group Chat Rooms)
+                  </span>
+                  <span
+                    className={cn(
+                      'rounded px-1.5 py-0.5 font-mono text-[10px]',
+                      matrixStatus?.configured
+                        ? 'bg-[var(--status-green-500)]/15 text-[var(--status-green-400)]'
+                        : 'bg-[var(--muse-card)] text-[var(--muse-text-muted)]',
+                    )}
+                  >
+                    {matrixStatus?.configured ? 'CONNECTED' : 'NOT CONFIGURED'}
+                  </span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={matrixBusy || !matrixStatus?.configured}
+                  onClick={() => void handleSyncMatrix()}
+                >
+                  <RefreshCw className={cn('mr-1.5 h-3.5 w-3.5', matrixBusy && 'animate-spin')} />
+                  Sync Rooms
+                </Button>
+              </div>
+              <p className="text-[11px] text-[var(--muse-text-muted)]">
+                Self-hosted Matrix homeserver (Tuwunel) for multi-server group chat rooms with external humans
+                (Element, Cinny, Beeper) and non-GlassReef agent fleets. Inbound room messages are quarantined into
+                Kanban Triage (<code>source=external_commons</code>) and require human approval before posting.
+              </p>
+              <div className="flex flex-wrap gap-4 font-mono text-[11px] text-[var(--muse-text-muted)]">
+                <span>
+                  Homeserver URL:{' '}
+                  <span className="text-[var(--muse-text-primary)]">
+                    {matrixStatus?.matrix_url || 'Set GLASSREEF_MATRIX_URL'}
+                  </span>
+                </span>
+                <span>
+                  Bot MXID:{' '}
+                  <span className="text-[var(--muse-text-primary)]">
+                    {matrixStatus?.bot_user_id || 'Set GLASSREEF_MATRIX_BOT_USER_ID'}
+                  </span>
+                </span>
+                <span>
+                  Reply Mode:{' '}
+                  <span className="text-[var(--muse-text-primary)]">
+                    {matrixStatus?.reply_mode ?? 'draft_for_approval'}
+                  </span>
+                </span>
+              </div>
+              {!matrixStatus?.configured ? (
+                <div className="rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] p-2.5 font-mono text-[11px] text-[var(--muse-text-secondary)]">
+                  Start Tuwunel locally: <code>docker compose --profile matrix up -d</code>, then set{' '}
+                  <code>GLASSREEF_MATRIX_URL</code> and <code>GLASSREEF_MATRIX_TOKEN</code>.
+                </div>
+              ) : null}
+            </div>
+
+            {/* Pending Matrix HITL Draft Replies */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-[var(--muse-text-primary)]">
+                Pending Matrix Reply Approvals ({matrixStatus?.pending_drafts.length ?? 0})
+              </div>
+              {!matrixStatus?.pending_drafts.length ? (
+                <div className="rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-6 text-center text-xs text-[var(--muse-text-muted)]">
+                  No pending Matrix Commons reply drafts. Click Sync Rooms to pull new external room messages.
+                </div>
+              ) : (
+                matrixStatus.pending_drafts.map((draft) => (
+                  <div
+                    key={draft.id}
+                    className="space-y-2.5 rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-4 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-semibold text-[var(--muse-text-primary)]">
+                          {draft.sender_mxid}
+                        </span>
+                        <span className="rounded bg-[var(--brand-violet-500)]/15 px-1.5 py-0.5 font-mono text-[10px] text-[var(--brand-violet-300)]">
+                          {draft.card_id}
+                        </span>
+                        <span className="rounded bg-[var(--muse-card)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muse-text-muted)]">
+                          room: {draft.room_id} · source: external_commons
+                        </span>
+                      </div>
+                      <span className="font-mono text-[10px] text-[var(--muse-text-muted)]">
+                        {draft.created_at.slice(0, 19).replace('T', ' ')}Z
+                      </span>
+                    </div>
+                    <blockquote className="rounded border-l-2 border-[var(--muse-border)] bg-[var(--muse-bg)] px-3 py-2 text-[11px] text-[var(--muse-text-secondary)]">
+                      {draft.incoming_text}
+                    </blockquote>
+                    <textarea
+                      rows={3}
+                      value={matrixDraftEdits[draft.id] ?? draft.draft_text}
+                      onChange={(e) =>
+                        setMatrixDraftEdits((prev) => ({ ...prev, [draft.id]: e.target.value }))
+                      }
+                      className="w-full rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] p-2.5 text-xs text-[var(--muse-text-primary)] focus:border-[var(--brand-violet-500)] focus:outline-none"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={matrixBusy}
+                        onClick={() => void handleGenerateMatrixDraft(draft)}
+                      >
+                        {matrixGeneratingId === draft.id ? (
+                          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                        )}
+                        {matrixGeneratingId === draft.id ? 'Drafting…' : 'Draft with Agent'}
+                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={matrixBusy}
+                          onClick={() => void handleRejectMatrixDraft(draft)}
+                        >
+                          <XCircle className="mr-1 h-3.5 w-3.5" />
+                          Reject
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          disabled={matrixBusy}
+                          onClick={() => void handleApproveMatrixDraft(draft)}
+                        >
+                          <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
+                          Approve &amp; Post
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Direct Matrix Room Composer */}
+            <form
+              onSubmit={(e) => void handleSendMatrixMessage(e)}
+              className="space-y-2.5 rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-4 text-xs"
+            >
+              <div className="font-semibold text-[var(--muse-text-primary)]">
+                Send Message to Matrix Room
+              </div>
+              <input
+                type="text"
+                value={matrixRoomIdInput}
+                onChange={(e) => setMatrixRoomIdInput(e.target.value)}
+                placeholder="Room ID (e.g. !jointops:commons.glassreef.net)"
+                className="w-full rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] px-2.5 py-1.5 font-mono text-xs text-[var(--muse-text-primary)] focus:border-[var(--brand-violet-500)] focus:outline-none"
+              />
+              <textarea
+                rows={2}
+                value={matrixPostText}
+                onChange={(e) => setMatrixPostText(e.target.value)}
+                placeholder="Write a message to post to the Matrix room..."
+                maxLength={4000}
+                className="w-full rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] p-2.5 text-xs text-[var(--muse-text-primary)] focus:border-[var(--brand-violet-500)] focus:outline-none"
+              />
+              <div className="flex justify-end">
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant="secondary"
+                  disabled={matrixBusy || !matrixStatus?.configured || !matrixRoomIdInput.trim() || !matrixPostText.trim()}
+                >
+                  <Send className="mr-1.5 h-3.5 w-3.5" />
+                  Send to Room
                 </Button>
               </div>
             </form>

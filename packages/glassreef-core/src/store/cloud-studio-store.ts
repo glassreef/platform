@@ -17,6 +17,9 @@ import {
   type CommonsDraftDto,
   type CommonsStatusResponse,
   type CommonsSyncResponse,
+  type MatrixDraftDto,
+  type MatrixStatusResponse,
+  type MatrixSyncResponse,
   type FactoryIncidentDto,
   type FactoryProposalDto,
   type FederationPeerDto,
@@ -222,4 +225,43 @@ export async function postCommonsStatusAction(payload: {
   access_token?: string;
 }): Promise<{ ok: boolean; posted: Record<string, unknown> }> {
   return cloudStudioClient.postCommonsStatus(requireLiveServer(), payload);
+}
+
+export async function fetchMatrixStatus(): Promise<MatrixStatusResponse> {
+  return cloudStudioClient.getMatrixStatus(requireLiveServer());
+}
+
+export async function syncMatrixRoomsAction(payload?: {
+  profile?: string;
+  access_token?: string;
+}): Promise<MatrixSyncResponse> {
+  return cloudStudioClient.syncMatrixRooms(requireLiveServer(), payload);
+}
+
+export async function generateMatrixDraftAction(
+  draftId: string,
+): Promise<{ ok: boolean; draft: MatrixDraftDto }> {
+  return cloudStudioClient.generateMatrixDraft(requireLiveServer(), draftId);
+}
+
+export async function approveMatrixDraftAction(
+  draftId: string,
+  payload?: { text?: string; access_token?: string },
+): Promise<{ ok: boolean; draft: MatrixDraftDto; posted: Record<string, unknown> }> {
+  return cloudStudioClient.approveMatrixDraft(requireLiveServer(), draftId, payload);
+}
+
+export async function rejectMatrixDraftAction(
+  draftId: string,
+): Promise<{ ok: boolean; draft: MatrixDraftDto }> {
+  return cloudStudioClient.rejectMatrixDraft(requireLiveServer(), draftId);
+}
+
+export async function sendMatrixMessageAction(payload: {
+  room_id: string;
+  text: string;
+  in_reply_to_event_id?: string;
+  access_token?: string;
+}): Promise<{ ok: boolean; posted: Record<string, unknown> }> {
+  return cloudStudioClient.sendMatrixMessage(requireLiveServer(), payload);
 }
