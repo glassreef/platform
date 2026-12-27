@@ -539,6 +539,27 @@ export class DemoTransport {
     return updated;
   }
 
+  async updateKanbanTaskDetails(
+    ctx: ScopedTenantContext,
+    boardSlug: string,
+    taskId: string,
+    patch: { readonly title?: string; readonly body?: string },
+  ): Promise<KanbanTaskRow> {
+    const existing = await this.db.kanbanTasks.get([ctx.serverId, boardSlug, taskId]);
+    if (!existing) throw new Error(`Kanban task ${taskId} not found`);
+    const updated: KanbanTaskRow = {
+      ...existing,
+      title: patch.title !== undefined ? patch.title : existing.title,
+      body: patch.body !== undefined ? patch.body : existing.body,
+      updatedAt: Date.now(),
+    };
+    await this.guard.putRow(ctx, 'kanbanTasks', updated);
+    if (updated.status === 'done') {
+      this.latestDoneTaskByServer.set(ctx.serverId, updated.title);
+    }
+    return updated;
+  }
+
   async stopKanbanTaskRun(
     ctx: ScopedTenantContext,
     boardSlug: string,

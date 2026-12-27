@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Loader2,
   MessageCircle,
+  Pencil,
   Send,
   ShieldAlert,
   Square,
@@ -43,6 +44,7 @@ import {
   respondToDecision,
   sendMessage,
   stopKanbanRun,
+  updateKanbanTaskDetails,
 } from '@glassreef/core/store';
 
 function formatShortTime(ts: number | string | null | undefined): string {
@@ -111,6 +113,10 @@ export function KanbanCardDetailDrawer({
   const [commentText, setCommentText] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
   const [stoppingRun, setStoppingRun] = useState(false);
+  const [editingDetails, setEditingDetails] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editBody, setEditBody] = useState('');
+  const [savingDetails, setSavingDetails] = useState(false);
 
   const taskId = task?.taskId;
   const taskBoardSlug = task?.boardSlug;
@@ -123,6 +129,8 @@ export function KanbanCardDetailDrawer({
 
   if (prevTaskKey !== taskKey) {
     setPrevTaskKey(taskKey);
+    setEditingDetails(false);
+    setSavingDetails(false);
     if (!taskId) {
       setDetail(null);
       setComments([]);
@@ -245,6 +253,41 @@ export function KanbanCardDetailDrawer({
       });
     } finally {
       setStoppingRun(false);
+    }
+  };
+
+  const handleStartEditDetails = () => {
+    setEditTitle(detail?.task?.title || task.title);
+    setEditBody(detail?.task?.body ?? task.body ?? '');
+    setDetailsOpen(true);
+    setEditingDetails(true);
+  };
+
+  const handleSaveDetails = async () => {
+    const trimmedTitle = editTitle.trim();
+    if (!trimmedTitle) return;
+    setSavingDetails(true);
+    try {
+      await updateKanbanTaskDetails(
+        task.taskId,
+        { title: trimmedTitle, body: editBody },
+        task.boardSlug,
+      );
+      setDetail((prev) =>
+        prev?.task
+          ? { ...prev, task: { ...prev.task, title: trimmedTitle, body: editBody } }
+          : prev,
+      );
+      setEditingDetails(false);
+      showToast({ title: 'Card details saved', variant: 'success' });
+    } catch (err: unknown) {
+      showToast({
+        title: 'Failed to save card details',
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'danger',
+      });
+    } finally {
+      setSavingDetails(false);
     }
   };
 
@@ -453,31 +496,94 @@ export function KanbanCardDetailDrawer({
 
           {/* Collapsible Details */}
           <section className="rounded-[var(--muse-radius-lg)] border border-[var(--muse-border)] bg-[var(--muse-card)] p-3.5">
-            <button
-              type="button"
-              onClick={() => setDetailsOpen((prev) => !prev)}
-              className="flex min-h-11 w-full items-center gap-2 text-left text-sm font-semibold cursor-pointer"
-            >
-              {detailsOpen ? (
-                <ChevronDown className="h-4 w-4 text-[var(--muse-text-muted)]" />
-              ) : (
-                <ChevronRight className="h-4 w-4 text-[var(--muse-text-muted)]" />
-              )}
-              <span>Details</span>
-            </button>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setDetailsOpen((prev) => !prev)}
+                className="flex min-h-11 flex-1 items-center gap-2 text-left text-sm font-semibold cursor-pointer"
+              >
+                {detailsOpen ? (
+                  <ChevronDown className="h-4 w-4 text-[var(--muse-text-muted)]" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 text-[var(--muse-text-muted)]" />
+                )}
+                <span>Details</span>
+              </button>
+              {!editingDetails ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Edit card details"
+                  onClick={handleStartEditDetails}
+                  className="min-h-11 px-2.5 text-xs"
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Edit</span>
+                </Button>
+              ) : null}
+            </div>
             {detailsOpen ? (
-              <div className="mt-2 space-y-2 text-sm text-[var(--muse-text-secondary)]">
-                <div className="leading-relaxed">
-                  <EditorialMarkdown
-                    content={detail?.task?.body || task.body || 'No additional description provided.'}
-                  />
-                </div>
-                {task.progressTotal ? (
-                  <div className="text-xs tabular-nums text-[var(--muse-text-muted)]">
-                    Checklist progress: {task.progressDone ?? 0} / {task.progressTotal}
+              editingDetails ? (
+                <div className="mt-2 space-y-3">
+                  <label className="flex flex-col gap-1 text-xs font-medium text-[var(--muse-text-secondary)]">
+                    <span>Title</span>
+                    <input
+                      type="text"
+                      aria-label="Card title"
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      className="min-h-11 rounded-[var(--muse-radius-md)] border border-[var(--muse-border)] bg-[var(--muse-bg)] px-3 text-sm text-[var(--muse-text-primary)]"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-medium text-[var(--muse-text-secondary)]">
+                    <span>Description / Acceptance Criteria</span>
+                    <textarea
+                      aria-label="Card description and acceptance criteria"
+                      rows={5}
+                      value={editBody}
+                      onChange={(e) => setEditBody(e.target.value)}
+                      placeholder="Describe scope, acceptance criteria, or notes…"
+                      className="rounded-[var(--muse-radius-md)] border border-[var(--muse-border)] bg-[var(--muse-bg)] p-3 text-sm text-[var(--muse-text-primary)] placeholder:text-[var(--muse-text-muted)]"
+                    />
+                  </label>
+                  <div className="flex items-center justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={savingDetails}
+                      onClick={() => setEditingDetails(false)}
+                      className="min-h-11"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      disabled={savingDetails || !editTitle.trim()}
+                      onClick={() => void handleSaveDetails()}
+                      className="min-h-11"
+                    >
+                      {savingDetails ? 'Saving…' : 'Save Details'}
+                    </Button>
                   </div>
-                ) : null}
-              </div>
+                </div>
+              ) : (
+                <div className="mt-2 space-y-2 text-sm text-[var(--muse-text-secondary)]">
+                  <div className="leading-relaxed">
+                    <EditorialMarkdown
+                      content={detail?.task?.body || task.body || 'No additional description provided.'}
+                    />
+                  </div>
+                  {task.progressTotal ? (
+                    <div className="text-xs tabular-nums text-[var(--muse-text-muted)]">
+                      Checklist progress: {task.progressDone ?? 0} / {task.progressTotal}
+                    </div>
+                  ) : null}
+                </div>
+              )
             ) : null}
           </section>
 

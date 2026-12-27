@@ -608,6 +608,34 @@ export async function reassignKanbanTask(
   $kanbanTasks.set(all);
 }
 
+export async function updateKanbanTaskDetails(
+  taskId: string,
+  patch: { readonly title?: string; readonly body?: string },
+  boardSlug: string = $selectedBoardSlug.get(),
+): Promise<void> {
+  const server = $activeServer.get();
+  const ctx = tenantGuard.getCurrentContext();
+  if (!server || !ctx) return;
+
+  if (server.isDemo) {
+    await demoTransport.updateKanbanTaskDetails(ctx, boardSlug, taskId, patch);
+  } else {
+    const updated = await hermesRestClient.updateKanbanTask(server, taskId, patch, boardSlug);
+    const existing = await hermesDb.kanbanTasks.get([server.id, boardSlug, taskId]);
+    if (existing) {
+      await tenantGuard.putRow(ctx, 'kanbanTasks', {
+        ...existing,
+        title: updated.title ?? patch.title ?? existing.title,
+        body: updated.body ?? patch.body ?? existing.body,
+        updatedAt: Date.now(),
+      });
+    }
+    notifyCrossTabWorkSync(server.id);
+  }
+  const all = await tenantGuard.listRows<'kanbanTasks', KanbanTaskRow>(ctx, 'kanbanTasks');
+  $kanbanTasks.set(all);
+}
+
 export async function fetchKanbanTaskDetail(
   taskId: string,
   boardSlug: string = $selectedBoardSlug.get(),
