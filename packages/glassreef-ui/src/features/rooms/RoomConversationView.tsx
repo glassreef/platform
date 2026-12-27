@@ -112,7 +112,6 @@ export function RoomConversationView({
   useEffect(() => {
     let cancelled = false;
     if (!activeServer || activeServer.isDemo) {
-      setFederationPeers([]);
       return;
     }
     void fetchFederationPeers()
@@ -127,21 +126,21 @@ export function RoomConversationView({
     return () => {
       cancelled = true;
     };
-  }, [activeServer?.id, roomId]);
+  }, [activeServer, roomId]);
 
   useEffect(() => {
     let cancelled = false;
-    if (!selectedPeerId) {
-      setRemotePeerAgents([]);
-      return;
-    }
-    const peer = federationPeers.find((p) => p.peer_tenant_id === selectedPeerId);
+    const peer = selectedPeerId
+      ? federationPeers.find((p) => p.peer_tenant_id === selectedPeerId)
+      : undefined;
     if (!peer) {
-      setRemotePeerAgents([]);
       return;
     }
-    setRemoteAgentsLoading(true);
-    void fetchFederationPeerAgents(peer.peer_id)
+    void Promise.resolve()
+      .then(() => {
+        if (!cancelled) setRemoteAgentsLoading(true);
+        return fetchFederationPeerAgents(peer.peer_id);
+      })
       .then((res) => {
         if (!cancelled) {
           setRemotePeerAgents(res.agents ?? []);
