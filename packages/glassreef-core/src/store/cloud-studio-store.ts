@@ -124,8 +124,20 @@ export async function fetchRemoteMcpServers(): Promise<readonly RemoteMcpServerD
 export async function registerRemoteMcpServerAction(payload: {
   name: string;
   url: string;
+  authMode?: 'oauth2' | 'bearer' | 'headers' | 'none';
+  clientId?: string;
+  bearerToken?: string;
+  customHeaders?: Record<string, string>;
 }): Promise<void> {
   await cloudStudioClient.registerRemoteMcpServer(requireLiveServer(), payload);
+}
+
+export async function deleteRemoteMcpServerAction(serverName: string): Promise<void> {
+  await cloudStudioClient.deleteRemoteMcpServer(requireLiveServer(), serverName);
+}
+
+export async function testRemoteMcpServerAction(serverName: string) {
+  return cloudStudioClient.testRemoteMcpServer(requireLiveServer(), serverName);
 }
 
 export async function startRemoteMcpOAuthAction(

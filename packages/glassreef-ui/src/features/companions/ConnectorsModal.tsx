@@ -25,20 +25,13 @@ import {
   TabsTrigger,
   showToast,
 } from '@glassreef/ui/components/ui';
-import {
-  cloudStudioClient,
-  type RemoteMcpServerDto,
-  type RemoteMcpToolDto,
-} from '@glassreef/core/lib/network/cloud-studio-client';
 import { ConnectorClient } from '@glassreef/core/lib/network/connectors-client';
 import type { McpTestResult } from '@glassreef/core/lib/protocol/dtos';
 import {
-  $activeServer,
   $companions,
   $connectedApps,
   $connectors,
   $connectorsAvailable,
-  $connectorsSandboxMode,
   $mcpServers,
   connectApp,
   disconnectApp,
@@ -50,6 +43,7 @@ import {
   startMcpOAuth,
   testMcpServer,
 } from '@glassreef/core/store';
+import { RemoteMcpPanel } from './RemoteMcpPanel';
 
 export interface ConnectorsModalProps {
   open: boolean;
@@ -62,13 +56,11 @@ export function ConnectorsModal({
   onOpenChange,
   profileName = 'default',
 }: ConnectorsModalProps) {
-  const activeServer = useStore($activeServer);
   const companions = useStore($companions);
   const connectedApps = useStore($connectedApps);
   const mcpServers = useStore($mcpServers);
   const governedConnectors = useStore($connectors);
   const governedAvailable = useStore($connectorsAvailable);
-  const governedSandbox = useStore($connectorsSandboxMode);
 
   const [tab, setTab] = useState<'apps' | 'mcp'>('apps');
   const [loading, setLoading] = useState(false);
@@ -79,115 +71,6 @@ export function ConnectorsModal({
   const [testResults, setTestResults] = useState<Record<string, McpTestResult>>({});
   const [testingServer, setTestingServer] = useState<string | null>(null);
   const [oauthServer, setOauthServer] = useState<string | null>(null);
-  const [remoteMcps, setRemoteMcps] = useState<readonly RemoteMcpServerDto[]>([]);
-  const [remoteTools, setRemoteTools] = useState<readonly RemoteMcpToolDto[]>([]);
-  const [mcpNameInput, setMcpNameInput] = useState('');
-  const [mcpUrlInput, setMcpUrlInput] = useState('');
-  const [mcpBusy, setMcpBusy] = useState(false);
-
-  const refreshRemoteMcps = useCallback(async () => {
-    const srv = $activeServer.get();
-    if (!srv || srv.isDemo) return;
-    try {
-      const [srvs, tools] = await Promise.all([
-        cloudStudioClient.listRemoteMcpServers(srv),
-        cloudStudioClient.listRemoteMcpTools(srv),
-      ]);
-      setRemoteMcps(srvs);
-      setRemoteTools(tools);
-    } catch {
-      // ignore if server does not expose remote MCP endpoints
-    }
-  }, []);
-
-  const handleQuickConnectMcpPreset = async (preset: {
-    name: string;
-    url: string;
-    requiresOAuth: boolean;
-  }) => {
-    if (!activeServer || activeServer.isDemo) return;
-    setMcpBusy(true);
-    try {
-      await cloudStudioClient.registerRemoteMcpServer(activeServer, {
-        name: preset.name,
-        url: preset.url,
-      });
-      if (preset.requiresOAuth) {
-        const res = await cloudStudioClient.startRemoteMcpOAuth(
-          activeServer,
-          preset.name,
-          window.location.href,
-        );
-        const authUrl = res.authorizeUrl ?? res.authorize_url;
-        if (authUrl) {
-          window.location.assign(authUrl);
-          return;
-        }
-      }
-      showToast({
-        title: `Connected remote MCP "${preset.name}" — tools discovered`,
-        variant: 'success',
-      });
-      await refreshRemoteMcps();
-    } catch (err) {
-      showToast({
-        title: err instanceof Error ? err.message : `Failed to connect "${preset.name}"`,
-        variant: 'danger',
-      });
-    } finally {
-      setMcpBusy(false);
-    }
-  };
-
-  const handleRegisterCustomMcp = async () => {
-    if (!activeServer || activeServer.isDemo) return;
-    const name = mcpNameInput.trim().toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
-    const url = mcpUrlInput.trim();
-    if (!name || !url.startsWith('http')) {
-      showToast({ title: 'Enter a valid server name and https:// MCP URL', variant: 'danger' });
-      return;
-    }
-    setMcpBusy(true);
-    try {
-      await cloudStudioClient.registerRemoteMcpServer(activeServer, { name, url });
-      setMcpNameInput('');
-      setMcpUrlInput('');
-      showToast({ title: `Registered remote MCP "${name}" — discovering tools…`, variant: 'success' });
-      await refreshRemoteMcps();
-    } catch (err) {
-      showToast({
-        title: err instanceof Error ? err.message : 'Failed to register remote MCP server',
-        variant: 'danger',
-      });
-    } finally {
-      setMcpBusy(false);
-    }
-  };
-
-  const handleAuthorizeRemoteMcp = async (serverName: string) => {
-    if (!activeServer || activeServer.isDemo) return;
-    setMcpBusy(true);
-    try {
-      const res = await cloudStudioClient.startRemoteMcpOAuth(
-        activeServer,
-        serverName,
-        window.location.href,
-      );
-      const authUrl = res.authorizeUrl ?? res.authorize_url;
-      if (authUrl) {
-        window.location.assign(authUrl);
-      } else {
-        showToast({ title: `No OAuth URL returned for "${serverName}" (public MCP)` });
-      }
-    } catch (err) {
-      showToast({
-        title: err instanceof Error ? err.message : `OAuth 2.1 discovery failed for "${serverName}"`,
-        variant: 'danger',
-      });
-    } finally {
-      setMcpBusy(false);
-    }
-  };
 
   const runHealthCheck = useCallback(
     async (serverName: string) => {
@@ -218,7 +101,7 @@ export function ConnectorsModal({
       .then(async () => {
         if (cancelled) return;
         setLoading(true);
-        await Promise.all([loadConnectors(), refreshRemoteMcps()]);
+        await loadConnectors();
         if (cancelled || $connectorsAvailable.get()) return null;
         return Promise.all([loadConnectedApps(profileName), loadMcpServers(profileName)]);
       })
@@ -239,7 +122,7 @@ export function ConnectorsModal({
     return () => {
       cancelled = true;
     };
-  }, [open, profileName, refreshRemoteMcps]);
+  }, [open, profileName]);
 
   const handleConnectApp = async (slug: string, appName: string) => {
     setBusyAppSlug(slug);
@@ -364,131 +247,8 @@ export function ConnectorsModal({
 
         {governedAvailable ? (
           <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
-            {/* Remote MCP Servers (1-Click Presets + Custom OAuth 2.1 Discovery) */}
-            <div className="space-y-2.5 rounded-xl border border-[var(--muse-border)] bg-[var(--muse-bg)] p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <div className="text-xs font-semibold text-[var(--muse-text-primary)]">
-                    Remote MCP Servers (Instant OAuth 2.1 Discovery)
-                  </div>
-                  <div className="text-[11px] text-[var(--muse-text-secondary)]">
-                    Connect popular MCP servers in 1 click or paste any Streamable HTTP MCP URL.
-                  </div>
-                </div>
-                <Button variant="ghost" size="sm" disabled={mcpBusy} onClick={() => void refreshRemoteMcps()}>
-                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  Refresh
-                </Button>
-              </div>
-              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                {[
-                  { label: 'Notion', desc: 'Pages & Databases (OAuth 2.1)', name: 'notion', url: 'https://mcp.notion.com/mcp', requiresOAuth: true },
-                  { label: 'Linear', desc: 'Issues & Projects (OAuth 2.1)', name: 'linear', url: 'https://mcp.linear.app/mcp', requiresOAuth: true },
-                  { label: 'Atlassian', desc: 'Jira & Confluence (OAuth 2.1)', name: 'atlassian', url: 'https://mcp.atlassian.com/v1/mcp', requiresOAuth: true },
-                  { label: 'Sentry', desc: 'Errors & Traces (OAuth 2.1)', name: 'sentry', url: 'https://mcp.sentry.dev/mcp', requiresOAuth: true },
-                  { label: 'Context7 Docs', desc: 'Live Library Docs (Public)', name: 'context7', url: 'https://mcp.context7.com/mcp', requiresOAuth: false },
-                  { label: 'DeepWiki', desc: 'GitHub Repo Wiki (Public)', name: 'deepwiki', url: 'https://mcp.deepwiki.com/mcp', requiresOAuth: false },
-                ].map((p) => {
-                  const existing = remoteMcps.find((m) => m.name === p.name);
-                  return (
-                    <div
-                      key={p.name}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] px-2.5 py-2 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-medium text-[var(--muse-text-primary)]">{p.label}</div>
-                        <div className="truncate text-[10px] text-[var(--muse-text-secondary)]">{p.desc}</div>
-                      </div>
-                      <Button
-                        variant={existing ? 'ghost' : 'outline'}
-                        size="sm"
-                        disabled={mcpBusy}
-                        onClick={() => void handleQuickConnectMcpPreset(p)}
-                      >
-                        {existing ? (p.requiresOAuth ? 'Reconnect' : 'Added') : 'Connect'}
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="flex flex-col gap-1.5 pt-1 sm:flex-row">
-                <input
-                  type="text"
-                  placeholder="custom name"
-                  value={mcpNameInput}
-                  onChange={(e) => setMcpNameInput(e.target.value)}
-                  className="h-8 w-full rounded-md border border-[var(--muse-border)] bg-[var(--muse-surface)] px-2 font-mono text-xs text-[var(--muse-text-primary)] sm:w-32"
-                />
-                <input
-                  type="url"
-                  placeholder="https://your-mcp-server.example.com/mcp"
-                  value={mcpUrlInput}
-                  onChange={(e) => setMcpUrlInput(e.target.value)}
-                  className="h-8 flex-1 rounded-md border border-[var(--muse-border)] bg-[var(--muse-surface)] px-2 font-mono text-xs text-[var(--muse-text-primary)]"
-                />
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={mcpBusy || !mcpNameInput.trim() || !mcpUrlInput.trim()}
-                  onClick={() => void handleRegisterCustomMcp()}
-                >
-                  {mcpBusy ? 'Discovering…' : 'Register'}
-                </Button>
-              </div>
-              {remoteMcps.length > 0 && (
-                <div className="space-y-1.5 pt-1">
-                  {remoteMcps.map((srv) => {
-                    const srvTools = remoteTools.filter((t) => t.server_name === srv.name);
-                    return (
-                      <div
-                        key={srv.name}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] px-2.5 py-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 font-medium">
-                            <span>{srv.name}</span>
-                            <span className="rounded bg-[var(--muse-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muse-text-secondary)]">
-                              {srvTools.length} tools
-                            </span>
-                            {srv.connected && (
-                              <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-400">
-                                OAuth connected
-                              </span>
-                            )}
-                          </div>
-                          <div className="truncate font-mono text-[10px] text-[var(--muse-text-secondary)]">{srv.url}</div>
-                          {srvTools.length > 0 && (
-                            <div className="mt-1 flex flex-wrap gap-1">
-                              {srvTools.slice(0, 5).map((t) => (
-                                <span
-                                  key={t.prefixed_name}
-                                  className="rounded border border-[var(--muse-border)] px-1.5 py-0.5 font-mono text-[10px]"
-                                >
-                                  {t.prefixed_name}
-                                </span>
-                              ))}
-                              {srvTools.length > 5 && (
-                                <span className="text-[10px] text-[var(--muse-text-secondary)]">
-                                  +{srvTools.length - 5} more
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={mcpBusy}
-                          onClick={() => void handleAuthorizeRemoteMcp(srv.name)}
-                        >
-                          {srv.connected ? 'Re-authorize' : 'Authorize OAuth 2.1'}
-                        </Button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            {/* Remote MCP Servers (Curated Catalog + Generic Custom URL) */}
+            <RemoteMcpPanel active={open} />
 
             {/* Curated Server OAuth Connectors */}
             <div className="space-y-2">

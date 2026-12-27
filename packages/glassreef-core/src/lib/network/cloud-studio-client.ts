@@ -129,14 +129,68 @@ export interface CloudSandboxJobDto {
   readonly error?: string;
 }
 
+export type RemoteMcpAuthMode = 'oauth2' | 'bearer' | 'headers' | 'none';
+
+export interface RemoteMcpCatalogEntryDto {
+  readonly name: string;
+  readonly label: string;
+  readonly category: string;
+  readonly description: string;
+  readonly url: string;
+  readonly authMode: RemoteMcpAuthMode;
+  readonly requiresOAuth: boolean;
+  readonly registered?: boolean;
+  readonly connected?: boolean;
+  readonly enabled?: boolean;
+}
+
 export interface RemoteMcpServerDto {
   readonly name: string;
   readonly url: string;
   readonly connected?: boolean;
+  readonly enabled?: boolean;
+  readonly authMode?: RemoteMcpAuthMode;
+  readonly auth_mode?: RemoteMcpAuthMode;
+  readonly client_id?: string | null;
+  readonly headerKeys?: readonly string[];
+  readonly tokenPreview?: string | null;
+  readonly accountLabel?: string | null;
   readonly status?: string;
   readonly issuer?: string;
   readonly authorization_endpoint?: string;
   readonly scopes?: readonly string[];
+}
+
+export interface RemoteMcpTestResultDto {
+  readonly ok: boolean;
+  readonly server: string;
+  readonly url: string;
+  readonly authMode: RemoteMcpAuthMode;
+  readonly statusCode: number | null;
+  readonly latencyMs: number;
+  readonly toolCount: number;
+  readonly toolsPreview: readonly string[];
+  readonly authRequired: boolean;
+  readonly error: string | null;
+}
+
+export interface RemoteMcpRegisterPayload {
+  readonly name: string;
+  readonly url: string;
+  readonly authMode?: RemoteMcpAuthMode;
+  readonly clientId?: string;
+  readonly bearerToken?: string;
+  readonly customHeaders?: Record<string, string>;
+  readonly enabled?: boolean;
+}
+
+export interface RemoteMcpUpdatePayload {
+  readonly url?: string;
+  readonly authMode?: RemoteMcpAuthMode;
+  readonly clientId?: string;
+  readonly bearerToken?: string;
+  readonly customHeaders?: Record<string, string>;
+  readonly enabled?: boolean;
 }
 
 export interface RemoteMcpToolDto {
@@ -480,6 +534,15 @@ export const cloudStudioClient = {
     );
   },
 
+  async listRemoteMcpCatalog(
+    server: ServerConnectionTarget,
+  ): Promise<readonly RemoteMcpCatalogEntryDto[]> {
+    const res = await hermesRestClient.requestCloudJson<{
+      catalog?: RemoteMcpCatalogEntryDto[];
+    }>(server, '/api/mcp/catalog');
+    return Array.isArray(res.catalog) ? res.catalog : [];
+  },
+
   async listRemoteMcpServers(server: ServerConnectionTarget): Promise<readonly RemoteMcpServerDto[]> {
     const res = await hermesRestClient.requestCloudJson<{ servers?: RemoteMcpServerDto[] }>(
       server,
@@ -498,12 +561,46 @@ export const cloudStudioClient = {
 
   registerRemoteMcpServer(
     server: ServerConnectionTarget,
-    payload: { name: string; url: string },
+    payload: RemoteMcpRegisterPayload,
   ): Promise<Record<string, unknown>> {
     return hermesRestClient.requestCloudJson<Record<string, unknown>>(
       server,
       '/api/mcp/remote',
       { method: 'POST', body: payload },
+    );
+  },
+
+  updateRemoteMcpServer(
+    server: ServerConnectionTarget,
+    serverName: string,
+    payload: RemoteMcpUpdatePayload,
+  ): Promise<Record<string, unknown>> {
+    return hermesRestClient.requestCloudJson<Record<string, unknown>>(
+      server,
+      `/api/mcp/remote/${encodeURIComponent(serverName)}`,
+      { method: 'PATCH', body: payload },
+    );
+  },
+
+  deleteRemoteMcpServer(
+    server: ServerConnectionTarget,
+    serverName: string,
+  ): Promise<{ readonly ok?: boolean; readonly deleted?: boolean }> {
+    return hermesRestClient.requestCloudJson<{ readonly ok?: boolean; readonly deleted?: boolean }>(
+      server,
+      `/api/mcp/remote/${encodeURIComponent(serverName)}`,
+      { method: 'DELETE' },
+    );
+  },
+
+  testRemoteMcpServer(
+    server: ServerConnectionTarget,
+    serverName: string,
+  ): Promise<RemoteMcpTestResultDto> {
+    return hermesRestClient.requestCloudJson<RemoteMcpTestResultDto>(
+      server,
+      `/api/mcp/remote/${encodeURIComponent(serverName)}/test`,
+      { method: 'POST', body: {} },
     );
   },
 

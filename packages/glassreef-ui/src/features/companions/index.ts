@@ -4,3 +4,4 @@ export { CompanionMindModal, type CompanionMindModalProps } from './CompanionMin
 export { CompanionUsageModal, type CompanionUsageModalProps } from './CompanionUsageModal';
 export { ModelPickerModal, type ModelPickerModalProps } from './ModelPickerModal';
 export { ConnectorsModal, type ConnectorsModalProps } from './ConnectorsModal';
+export { RemoteMcpPanel, type RemoteMcpPanelProps } from './RemoteMcpPanel';

@@ -4,7 +4,6 @@ import {
   Building2,
   CheckCircle2,
   Download,
-  ExternalLink,
   FileCheck2,
   Globe,
   KeyRound,
@@ -27,6 +26,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 
 import { Button } from '@glassreef/ui/components/ui';
+import { RemoteMcpPanel } from '@glassreef/ui/features/companions';
 import type {
   AuditEventDto,
   CardProofBundleDto,
@@ -64,7 +64,6 @@ import {
   generateMatrixDraftAction,
   pollCloudSandboxAction,
   postCommonsStatusAction,
-  registerRemoteMcpServerAction,
   rejectCommonsDraftAction,
   rejectMatrixDraftAction,
   revokeFederationPeerAction,
@@ -72,7 +71,6 @@ import {
   runCloudCuratorAction,
   runCloudSandboxAction,
   sendMatrixMessageAction,
-  startRemoteMcpOAuthAction,
   syncCommonsMentionsAction,
   syncMatrixRoomsAction,
 } from '@glassreef/core/store';
@@ -117,9 +115,6 @@ export function GovernanceCenterView() {
 
   // Remote MCP OAuth 2.1
   const [mcpServers, setMcpServers] = useState<readonly RemoteMcpServerDto[]>([]);
-  const [mcpName, setMcpName] = useState('');
-  const [mcpUrl, setMcpUrl] = useState('');
-  const [mcpBusy, setMcpBusy] = useState(false);
 
   // Audit & Proof Ledger
   const [auditEvents, setAuditEvents] = useState<readonly AuditEventDto[]>([]);
@@ -314,38 +309,6 @@ export function GovernanceCenterView() {
       setError(err instanceof Error ? err.message : 'Sandbox launch failed.');
     } finally {
       setSandboxBusy(false);
-    }
-  };
-
-  const handleRegisterMcp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!mcpName.trim() || !mcpUrl.trim() || mcpBusy) return;
-    setMcpBusy(true);
-    setError(null);
-    try {
-      await registerRemoteMcpServerAction({ name: mcpName.trim(), url: mcpUrl.trim() });
-      setMcpName('');
-      setMcpUrl('');
-      setNotice(`Registered remote MCP server "${mcpName.trim()}".`);
-      await loadAll();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to register remote MCP server.');
-    } finally {
-      setMcpBusy(false);
-    }
-  };
-
-  const handleStartMcpOAuth = async (serverName: string) => {
-    setMcpBusy(true);
-    setError(null);
-    try {
-      const url = await startRemoteMcpOAuthAction(serverName, window.location.href);
-      window.open(url, '_blank', 'noopener,noreferrer');
-      setNotice(`Opened OAuth 2.1 authorization window for "${serverName}".`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start Remote MCP OAuth flow.');
-    } finally {
-      setMcpBusy(false);
     }
   };
 
@@ -968,75 +931,10 @@ export function GovernanceCenterView() {
           </div>
         ) : null}
 
-        {/* REMOTE MCP OAUTH 2.1 */}
+        {/* REMOTE MCP OAUTH 2.1 & CUSTOM CONNECTORS */}
         {!loading && tab === 'mcp' ? (
           <div className="mx-auto max-w-4xl space-y-4">
-            <form
-              onSubmit={(e) => void handleRegisterMcp(e)}
-              className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-3.5"
-            >
-              <input
-                type="text"
-                value={mcpName}
-                onChange={(e) => setMcpName(e.target.value)}
-                placeholder="Server name (e.g. linear-mcp)"
-                className="w-44 rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] px-3 py-1.5 text-xs text-[var(--muse-text-primary)] focus:border-[var(--brand-violet-500)] focus:outline-none"
-              />
-              <input
-                type="url"
-                value={mcpUrl}
-                onChange={(e) => setMcpUrl(e.target.value)}
-                placeholder="Streamable HTTP MCP URL (https://...)"
-                className="min-w-[220px] flex-1 rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] px-3 py-1.5 font-mono text-xs text-[var(--muse-text-primary)] focus:border-[var(--brand-violet-500)] focus:outline-none"
-              />
-              <Button type="submit" size="sm" variant="primary" disabled={mcpBusy || !mcpName.trim() || !mcpUrl.trim()}>
-                <Plus className="mr-1 h-3.5 w-3.5" />
-                Register MCP
-              </Button>
-            </form>
-
-            <div className="space-y-2">
-              {mcpServers.length === 0 ? (
-                <div className="rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-6 text-center text-xs text-[var(--muse-text-muted)]">
-                  No remote MCP servers registered yet. Add any RFC 8414/9728 Streamable HTTP MCP server above.
-                </div>
-              ) : (
-                mcpServers.map((srv) => (
-                  <div
-                    key={srv.name}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-3.5 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-[var(--muse-text-primary)]">{srv.name}</span>
-                        <span
-                          className={cn(
-                            'rounded px-1.5 py-0.5 font-mono text-[10px]',
-                            srv.connected
-                              ? 'bg-[var(--status-green-500)]/15 text-[var(--status-green-400)]'
-                              : 'bg-[var(--muse-card)] text-[var(--muse-text-muted)]',
-                          )}
-                        >
-                          {srv.connected ? 'CONNECTED' : srv.status ?? 'DISCONNECTED'}
-                        </span>
-                      </div>
-                      <div className="mt-1 truncate font-mono text-[11px] text-[var(--muse-text-muted)]">
-                        {srv.url}
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={mcpBusy}
-                      onClick={() => void handleStartMcpOAuth(srv.name)}
-                    >
-                      <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                      Connect OAuth 2.1
-                    </Button>
-                  </div>
-                ))
-              )}
-            </div>
+            <RemoteMcpPanel active={tab === 'mcp'} />
           </div>
         ) : null}
 
