@@ -196,6 +196,12 @@ export async function syncCommonsMentionsAction(payload?: {
   return cloudStudioClient.syncCommonsMentions(requireLiveServer(), payload);
 }
 
+export async function generateCommonsDraftAction(
+  draftId: string,
+): Promise<{ ok: boolean; draft: CommonsDraftDto }> {
+  return cloudStudioClient.generateCommonsDraft(requireLiveServer(), draftId);
+}
+
 export async function approveCommonsDraftAction(
   draftId: string,
   payload?: { text?: string; access_token?: string },

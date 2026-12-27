@@ -255,6 +255,8 @@ export interface CommonsDraftDto {
   readonly posted_status_id?: string | null;
   readonly posted_at?: string | null;
   readonly rejected_at?: string | null;
+  readonly drafted_by_agent?: boolean;
+  readonly drafted_model?: string | null;
 }
 
 export interface CommonsStatusResponse {
@@ -564,6 +566,17 @@ export const cloudStudioClient = {
       server,
       '/api/commons/sync',
       { method: 'POST', body: payload },
+    );
+  },
+
+  generateCommonsDraft(
+    server: ServerConnectionTarget,
+    draftId: string,
+  ): Promise<{ ok: boolean; draft: CommonsDraftDto }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; draft: CommonsDraftDto }>(
+      server,
+      `/api/commons/drafts/${encodeURIComponent(draftId)}/generate`,
+      { method: 'POST' },
     );
   },
 

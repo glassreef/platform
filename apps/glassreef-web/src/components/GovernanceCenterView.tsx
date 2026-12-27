@@ -55,6 +55,7 @@ import {
   fetchFactoryGovernance,
   fetchFederationPeers,
   fetchRemoteMcpServers,
+  generateCommonsDraftAction,
   pollCloudSandboxAction,
   postCommonsStatusAction,
   registerRemoteMcpServerAction,
@@ -120,6 +121,7 @@ export function GovernanceCenterView() {
   // Reef Commons (Tier-1 DMZ ActivityPub)
   const [commonsStatus, setCommonsStatus] = useState<CommonsStatusResponse | null>(null);
   const [commonsBusy, setCommonsBusy] = useState(false);
+  const [draftGeneratingId, setDraftGeneratingId] = useState<string | null>(null);
   const [draftEdits, setDraftEdits] = useState<Record<string, string>>({});
   const [commonsPostText, setCommonsPostText] = useState('');
   const [commonsVisibility, setCommonsVisibility] = useState('public');
@@ -411,6 +413,23 @@ export function GovernanceCenterView() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to sync Reef Commons mentions.');
     } finally {
+      setCommonsBusy(false);
+    }
+  };
+
+  const handleGenerateCommonsDraft = async (draft: CommonsDraftDto) => {
+    setDraftGeneratingId(draft.id);
+    setCommonsBusy(true);
+    setError(null);
+    try {
+      const res = await generateCommonsDraftAction(draft.id);
+      setDraftEdits((prev) => ({ ...prev, [draft.id]: res.draft.draft_text }));
+      setNotice(`Generated zero-tool agent draft for @${draft.sender_acct} — review before posting.`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to generate agent draft.');
+    } finally {
+      setDraftGeneratingId(null);
       setCommonsBusy(false);
     }
   };
@@ -1135,25 +1154,40 @@ export function GovernanceCenterView() {
                       }
                       className="w-full rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] p-2.5 text-xs text-[var(--muse-text-primary)] focus:border-[var(--brand-violet-500)] focus:outline-none"
                     />
-                    <div className="flex items-center justify-end gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <Button
                         size="sm"
-                        variant="ghost"
+                        variant="secondary"
                         disabled={commonsBusy}
-                        onClick={() => void handleRejectCommonsDraft(draft)}
+                        onClick={() => void handleGenerateCommonsDraft(draft)}
                       >
-                        <XCircle className="mr-1 h-3.5 w-3.5" />
-                        Reject
+                        {draftGeneratingId === draft.id ? (
+                          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                        )}
+                        {draftGeneratingId === draft.id ? 'Drafting…' : 'Draft with Agent'}
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        disabled={commonsBusy}
-                        onClick={() => void handleApproveCommonsDraft(draft)}
-                      >
-                        <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
-                        Approve &amp; Post
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={commonsBusy}
+                          onClick={() => void handleRejectCommonsDraft(draft)}
+                        >
+                          <XCircle className="mr-1 h-3.5 w-3.5" />
+                          Reject
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          disabled={commonsBusy}
+                          onClick={() => void handleApproveCommonsDraft(draft)}
+                        >
+                          <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
+                          Approve &amp; Post
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 ))
