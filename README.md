@@ -4,7 +4,7 @@
 
 ## Architecture (3-Layer Modular Boundary)
 - **Layer 1 (`packages/glassreef-core`, `packages/glassreef-relay`):** HTTP/WSS transport, PKCE OIDC auth, SSRF-hardened reverse proxy & target registry, IndexedDB tenant isolation, and Blueprint compiler.
-- **Layer 2 (`packages/glassreef-ui`):** Reusable Theme Packs, Kanban Board, War Room, Governance Center (Audit Ledger, Reef Commons DMZ Approval Queue, Direct Fleet Peering), Blueprint Studio, and Connectors UI.
+- **Layer 2 (`packages/glassreef-ui`):** Reusable Theme Packs, Kanban Board, War Room, Governance Center (Audit Ledger, Reef Commons & Matrix Commons DMZ Approval Queues with 1-click zero-tool Draft with Agent, Direct Fleet Peering), Blueprint Studio, and Connectors UI.
 - **Layer 3 (`apps/glassreef-web`):** Thin persona shell keyed strictly on `${activeServer.id}:${workspaceGeneration}`.
 
 ## Quickstart
@@ -16,7 +16,7 @@ npm run build        # Typecheck + build Web PWA + build relay server
 npm run test         # Run Vitest unit & security suite
 ```
 
-To run the full self-hosted stack (Postgres 16 + `pgvector`, Keycloak 26, Control Plane, AgentGateway, GlassReef Web, RustFS, Jaeger, plus optional GoToSocial Reef Commons), see [`glassreef/control-plane`](https://github.com/glassreef/control-plane).
+To run the full self-hosted stack (Postgres 16 + `pgvector`, Keycloak 26, Control Plane, AgentGateway, GlassReef Web, RustFS, Jaeger, plus optional GoToSocial Reef Commons & Tuwunel Matrix Commons), see [`glassreef/control-plane`](https://github.com/glassreef/control-plane).
 
 ## Security & License
 - Licensed under the **Apache License 2.0** ([LICENSE](./LICENSE)).
