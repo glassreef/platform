@@ -835,6 +835,41 @@ export class HermesRestClient {
   }
 
   /**
+   * Signs out of a self-hosted server by calling `POST /auth/logout` (clearing any
+   * `reef_session` HttpOnly cookie) and returning Keycloak's `end_session_url` if available.
+   */
+  async logoutServer(
+    server: ServerConnectionTarget,
+    postLogoutRedirectUri?: string,
+  ): Promise<{ readonly ok: boolean; readonly end_session_url?: string | null }> {
+    const creds = await this.vault.loadCredentials(server.id);
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...creds?.customHeaders,
+    };
+    const url = this.buildEndpointUrl(server, '/auth/logout');
+    try {
+      const response = await this.fetchFn(url, {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify(
+          postLogoutRedirectUri ? { post_logout_redirect_uri: postLogoutRedirectUri } : {},
+        ),
+      });
+      if (!response.ok) return { ok: false };
+      const data = (await response.json().catch(() => ({ ok: true }))) as {
+        ok?: boolean;
+        end_session_url?: string | null;
+      };
+      return { ok: Boolean(data.ok ?? true), end_session_url: data.end_session_url ?? null };
+    } catch {
+      return { ok: false };
+    }
+  }
+
+  /**
    * Mints a single-use WebSocket ticket via `/api/webapp/socket-ticket`,
    * falling back to `/api/auth/ws-ticket` on older Hermes servers.
    */

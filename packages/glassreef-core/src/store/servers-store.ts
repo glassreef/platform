@@ -459,6 +459,50 @@ export async function reconnectActiveServer(): Promise<void> {
 }
 
 /**
+ * Signs out of a self-hosted server WITHOUT removing the saved server entry:
+ * clears stored OIDC/password/token credentials (preserving customHeaders & TLS),
+ * calls `POST /auth/logout` best-effort, closes the WebSocket, resets cached stores,
+ * and opens the in-place re-sign-in flow so the user can sign back in or switch accounts.
+ */
+export async function signOutOfServer(
+  serverId: string,
+): Promise<{ readonly endSessionUrl: string | null }> {
+  const server = $savedServers.get().find((s) => s.id === serverId);
+  if (!server || server.isDemo || isEdgeManagedServer(server)) {
+    return { endSessionUrl: null };
+  }
+
+  const wasActive = $activeServer.get()?.id === serverId;
+  const redirectUri =
+    typeof window !== 'undefined' && window.location?.origin
+      ? `${window.location.origin}/`
+      : undefined;
+
+  const logoutRes = await hermesRestClient.logoutServer(server, redirectUri);
+
+  // Clear auth credentials while preserving customHeaders & TLS config
+  const existing = (await credentialVault.loadCredentials(server.id)) ?? {};
+  await credentialVault.saveCredentials(server.id, {
+    customHeaders: existing.customHeaders,
+    tls: existing.tls,
+  });
+
+  if (wasActive) {
+    gatewaySocketPool.pauseAuthRetries(server.id);
+    gatewaySocketPool.disconnectAll();
+    appQueryClient.clear();
+    tenantGuard.revokeObjectUrlsForServer(server.id);
+    resetAllFeatureStores();
+    $connectionState.set('session_expired');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('glassreef:open-reauth-modal'));
+    }
+  }
+
+  return { endSessionUrl: logoutRes.end_session_url ?? null };
+}
+
+/**
  * Updates credentials in-place for the currently active live server (preserving
  * its local `server.id`, Blueprint board overrides, and cached history) and
  * immediately reconnects + re-hydrates all live stores.

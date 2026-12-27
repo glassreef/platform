@@ -63,6 +63,7 @@ import {
   removeServer,
   resetActiveDemoWorld,
   signOutOfEdge,
+  signOutOfServer,
   setProfileVoiceOverride,
   speakMessage,
   updatePreferences,
@@ -430,6 +431,21 @@ export function SettingsModal({
                         </Button>
                       ) : null}
                       {/* A cloud workspace follows membership: leave it from Members, or sign out. */}
+                      {!isCloud && !srv.isDemo ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          aria-label={`Sign out of ${srv.name}`}
+                          onClick={() => {
+                            void signOutOfServer(srv.id).finally(() => {
+                              onOpenChange(false);
+                            });
+                          }}
+                        >
+                          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Sign out</span>
+                        </Button>
+                      ) : null}
                       {!isCloud ? (
                         <Button
                           variant="ghost"
