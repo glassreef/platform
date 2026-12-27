@@ -515,7 +515,7 @@ export const cloudStudioClient = {
     return hermesRestClient.requestCloudJson<{ authorize_url?: string; authorizeUrl?: string }>(
       server,
       `/api/mcp/remote/${encodeURIComponent(serverName)}/oauth/start`,
-      { method: 'POST', body: { return_url: returnUrl } },
+      { method: 'POST', body: { returnUrl, return_url: returnUrl } },
     );
   },
 
