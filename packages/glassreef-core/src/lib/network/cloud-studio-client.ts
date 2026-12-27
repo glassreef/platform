@@ -721,4 +721,22 @@ export const cloudStudioClient = {
       { method: 'POST', body: payload },
     );
   },
+
+  sendFederatedRoomMessage(
+    server: ServerConnectionTarget,
+    roomId: string,
+    payload: {
+      peer_tenant_id: string;
+      text: string;
+      room_name?: string;
+      target_url?: string;
+      target_tenant?: string;
+    },
+  ): Promise<{ ok: boolean; status_code?: number; target_url?: string }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; status_code?: number; target_url?: string }>(
+      server,
+      `/api/federation/rooms/${encodeURIComponent(roomId)}/send`,
+      { method: 'POST', body: payload },
+    );
+  },
 };

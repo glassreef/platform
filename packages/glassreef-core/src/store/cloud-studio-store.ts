@@ -265,3 +265,16 @@ export async function sendMatrixMessageAction(payload: {
 }): Promise<{ ok: boolean; posted: Record<string, unknown> }> {
   return cloudStudioClient.sendMatrixMessage(requireLiveServer(), payload);
 }
+
+export async function sendFederatedRoomMessageAction(
+  roomId: string,
+  payload: {
+    peer_tenant_id: string;
+    text: string;
+    room_name?: string;
+    target_url?: string;
+    target_tenant?: string;
+  },
+): Promise<{ ok: boolean; status_code?: number; target_url?: string }> {
+  return cloudStudioClient.sendFederatedRoomMessage(requireLiveServer(), roomId, payload);
+}

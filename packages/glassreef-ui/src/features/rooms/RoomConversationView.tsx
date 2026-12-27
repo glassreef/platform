@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   Edit3,
+  Link2,
   MoreHorizontal,
   Play,
   ShieldAlert,
@@ -29,6 +30,7 @@ import {
   type GroupAvatarMember,
 } from '@glassreef/ui/components/ui';
 import { EditorialMarkdown } from '../chats/EditorialMarkdown';
+import type { FederationPeerDto } from '@glassreef/core/lib/network/cloud-studio-client';
 import { readString, type JsonObject, type RoomEventDto } from '@glassreef/core/lib/protocol/dtos';
 import {
   $activeServer,
@@ -39,8 +41,10 @@ import {
   $roomStateById,
   $speakingMessageId,
   continueRoom,
+  fetchFederationPeers,
   openRoom,
   resolveRoomAction,
+  sendFederatedRoomMessageAction,
   sendRoomMessage,
   speakMessage,
   stopRoom,
@@ -88,6 +92,9 @@ export function RoomConversationView({
   const [renameOpen, setRenameOpen] = useState(false);
   const [editMembersOpen, setEditMembersOpen] = useState(false);
   const [disbandOpen, setDisbandOpen] = useState(false);
+  const [federationPeers, setFederationPeers] = useState<readonly FederationPeerDto[]>([]);
+  const [selectedPeerId, setSelectedPeerId] = useState<string>('');
+  const [peerRelayNotice, setPeerRelayNotice] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -95,6 +102,26 @@ export function RoomConversationView({
   useEffect(() => {
     void openRoom(roomId);
   }, [roomId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeServer || activeServer.isDemo) {
+      setFederationPeers([]);
+      return;
+    }
+    void fetchFederationPeers()
+      .then((res) => {
+        if (!cancelled) {
+          setFederationPeers((res.peers ?? []).filter((p) => p.status === 'active'));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setFederationPeers([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeServer?.id, roomId]);
 
   const room = useMemo(
     () => rooms.find((r) => r.room_id === roomId) ?? null,
@@ -175,7 +202,23 @@ export function RoomConversationView({
     const trimmed = input.trim();
     if (!trimmed) return;
     setInput('');
+    setPeerRelayNotice(null);
     await sendRoomMessage(roomId, trimmed);
+    if (selectedPeerId) {
+      const targetPeer = federationPeers.find((p) => p.peer_tenant_id === selectedPeerId);
+      try {
+        await sendFederatedRoomMessageAction(roomId, {
+          peer_tenant_id: selectedPeerId,
+          text: trimmed,
+          room_name: room?.name ?? roomId,
+        });
+        setPeerRelayNotice(`Relayed to ${targetPeer?.peer_name ?? selectedPeerId}`);
+      } catch (err) {
+        setPeerRelayNotice(
+          `Local sent; peer relay failed: ${err instanceof Error ? err.message : 'unreachable'}`,
+        );
+      }
+    }
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -225,9 +268,20 @@ export function RoomConversationView({
           )}
           <GroupAvatarCollage members={avatarMembers} size="sm" />
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-semibold text-[var(--muse-text-primary)]">
-              {room.name}
-            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-sm font-semibold text-[var(--muse-text-primary)]">
+                {room.name}
+              </h1>
+              {federationPeers.length > 0 && (
+                <span
+                  title={federationPeers.map((p) => `${p.peer_name} (${p.peer_tenant_id})`).join(', ')}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--status-green-500)]/35 bg-[var(--status-green-500)]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--status-green-400)]"
+                >
+                  <Link2 className="h-3 w-3" aria-hidden="true" />
+                  Peered: {federationPeers.map((p) => p.peer_name).join(', ')}
+                </span>
+              )}
+            </div>
             <p className="truncate text-[11px] text-[var(--muse-text-secondary)]">
               {avatarMembers.map((m) => m.name).join(', ')}
             </p>
@@ -465,7 +519,30 @@ export function RoomConversationView({
                 </button>
               );
             })}
+            {federationPeers.length > 0 && (
+              <label className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[var(--status-green-500)]/35 bg-[var(--muse-card)] px-2.5 py-1 text-xs text-[var(--muse-text-secondary)]">
+                <Link2 className="h-3.5 w-3.5 text-[var(--status-green-400)]" aria-hidden="true" />
+                <select
+                  aria-label="Relay message to peered reef"
+                  value={selectedPeerId}
+                  onChange={(e) => setSelectedPeerId(e.target.value)}
+                  className="bg-transparent text-xs text-[var(--muse-text-primary)] focus:outline-none"
+                >
+                  <option value="">Local Room Only</option>
+                  {federationPeers.map((p) => (
+                    <option key={p.peer_id} value={p.peer_tenant_id}>
+                      Relay → {p.peer_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
+          {peerRelayNotice ? (
+            <div className="font-mono text-[11px] text-[var(--muse-text-muted)]">
+              {peerRelayNotice}
+            </div>
+          ) : null}
 
           <div className="flex items-end gap-2 rounded-[var(--muse-radius-xl)] border border-[var(--muse-border)] bg-[var(--muse-card)] p-2 focus-within:border-[var(--brand-violet-500)]">
             <textarea
