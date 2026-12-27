@@ -6,6 +6,7 @@ import {
   Download,
   ExternalLink,
   FileCheck2,
+  Globe,
   KeyRound,
   Link2,
   Loader2,
@@ -15,10 +16,12 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Send,
   Shield,
   Sparkles,
   Terminal,
   Trash2,
+  XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -29,6 +32,8 @@ import type {
   CloudMemoryEntryDto,
   CloudSandboxJobDto,
   CloudSkillDto,
+  CommonsDraftDto,
+  CommonsStatusResponse,
   FactoryIncidentDto,
   FactoryProposalDto,
   FederationPeerDto,
@@ -39,22 +44,27 @@ import {
   acceptPeeringInviteAction,
   addCloudMemoryAction,
   approveCloudSkillAction,
+  approveCommonsDraftAction,
   createPeeringInviteAction,
   exportAuditToGcsAction,
   fetchAuditEvents,
   fetchCardProofBundle,
   fetchCloudMemories,
   fetchCloudSkills,
+  fetchCommonsStatus,
   fetchFactoryGovernance,
   fetchFederationPeers,
   fetchRemoteMcpServers,
   pollCloudSandboxAction,
+  postCommonsStatusAction,
   registerRemoteMcpServerAction,
+  rejectCommonsDraftAction,
   revokeFederationPeerAction,
   rollbackCloudSkillAction,
   runCloudCuratorAction,
   runCloudSandboxAction,
   startRemoteMcpOAuthAction,
+  syncCommonsMentionsAction,
 } from '@glassreef/core/store';
 
 type GovernanceTab =
@@ -64,6 +74,7 @@ type GovernanceTab =
   | 'sandbox'
   | 'mcp'
   | 'audit'
+  | 'commons'
   | 'federation';
 
 export function GovernanceCenterView() {
@@ -106,7 +117,14 @@ export function GovernanceCenterView() {
   const [proofCardId, setProofCardId] = useState('REEF-101');
   const [proofBundle, setProofBundle] = useState<CardProofBundleDto | null>(null);
 
-  // Federation Peering (Sprint C)
+  // Reef Commons (Tier-1 DMZ ActivityPub)
+  const [commonsStatus, setCommonsStatus] = useState<CommonsStatusResponse | null>(null);
+  const [commonsBusy, setCommonsBusy] = useState(false);
+  const [draftEdits, setDraftEdits] = useState<Record<string, string>>({});
+  const [commonsPostText, setCommonsPostText] = useState('');
+  const [commonsVisibility, setCommonsVisibility] = useState('public');
+
+  // Direct Fleet Peering (Tier-2 Advanced)
   const [peers, setPeers] = useState<readonly FederationPeerDto[]>([]);
   const [agentCardUrl, setAgentCardUrl] = useState('');
   const [webhookBaseUrl, setWebhookBaseUrl] = useState('');
@@ -116,13 +134,14 @@ export function GovernanceCenterView() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [sk, gov, mem, mcp, aud, fedRes] = await Promise.all([
+      const [sk, gov, mem, mcp, aud, fedRes, cmnRes] = await Promise.all([
         fetchCloudSkills(),
         fetchFactoryGovernance(),
         fetchCloudMemories(),
         fetchRemoteMcpServers(),
         fetchAuditEvents(),
         fetchFederationPeers(),
+        fetchCommonsStatus().catch(() => null),
       ]);
       setSkills(sk);
       setIncidents(gov.incidents);
@@ -134,6 +153,7 @@ export function GovernanceCenterView() {
       setPeers(fedRes.peers);
       setAgentCardUrl(fedRes.agent_card_url);
       setWebhookBaseUrl(fedRes.webhook_base_url);
+      setCommonsStatus(cmnRes);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load cloud governance data.');
@@ -151,8 +171,9 @@ export function GovernanceCenterView() {
       fetchRemoteMcpServers(),
       fetchAuditEvents(),
       fetchFederationPeers(),
+      fetchCommonsStatus().catch(() => null),
     ])
-      .then(([sk, gov, mem, mcp, aud, fedRes]) => {
+      .then(([sk, gov, mem, mcp, aud, fedRes, cmnRes]) => {
         if (cancelled) return;
         setSkills(sk);
         setIncidents(gov.incidents);
@@ -164,6 +185,7 @@ export function GovernanceCenterView() {
         setPeers(fedRes.peers);
         setAgentCardUrl(fedRes.agent_card_url);
         setWebhookBaseUrl(fedRes.webhook_base_url);
+        setCommonsStatus(cmnRes);
         setError(null);
       })
       .catch((err: unknown) => {
@@ -379,6 +401,67 @@ export function GovernanceCenterView() {
     }
   };
 
+  const handleSyncCommons = async () => {
+    setCommonsBusy(true);
+    setError(null);
+    try {
+      const res = await syncCommonsMentionsAction();
+      setNotice(`Synced ${res.fetched} mention(s) from Reef Commons.`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to sync Reef Commons mentions.');
+    } finally {
+      setCommonsBusy(false);
+    }
+  };
+
+  const handleApproveCommonsDraft = async (draft: CommonsDraftDto) => {
+    setCommonsBusy(true);
+    setError(null);
+    try {
+      const text = (draftEdits[draft.id] ?? draft.draft_text).trim();
+      await approveCommonsDraftAction(draft.id, { text });
+      setNotice(`Approved and published reply to @${draft.sender_acct}.`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to approve Reef Commons draft.');
+    } finally {
+      setCommonsBusy(false);
+    }
+  };
+
+  const handleRejectCommonsDraft = async (draft: CommonsDraftDto) => {
+    setCommonsBusy(true);
+    setError(null);
+    try {
+      await rejectCommonsDraftAction(draft.id);
+      setNotice(`Rejected draft reply for @${draft.sender_acct}.`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reject Reef Commons draft.');
+    } finally {
+      setCommonsBusy(false);
+    }
+  };
+
+  const handlePostCommonsStatus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = commonsPostText.trim();
+    if (!text) return;
+    setCommonsBusy(true);
+    setError(null);
+    try {
+      await postCommonsStatusAction({ text, visibility: commonsVisibility });
+      setCommonsPostText('');
+      setNotice('Published status to Reef Commons.');
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to publish to Reef Commons.');
+    } finally {
+      setCommonsBusy(false);
+    }
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--muse-bg)]">
       {/* Header */}
@@ -390,7 +473,7 @@ export function GovernanceCenterView() {
               Governance &amp; Cloud Ops
             </h2>
             <p className="text-[11px] text-[var(--muse-text-muted)]">
-              Skills Registry, 3-Tier Memory, Sandbox, Remote MCP, Audit Ledger &amp; Reef Federation.
+              Skills Registry, 3-Tier Memory, Sandbox, Remote MCP, Audit Ledger, Reef Commons &amp; Fleet Peering.
             </p>
           </div>
         </div>
@@ -402,7 +485,13 @@ export function GovernanceCenterView() {
           <GovTab active={tab === 'sandbox'} icon={<Terminal className="h-3.5 w-3.5" />} label="Sandbox" onClick={() => setTab('sandbox')} />
           <GovTab active={tab === 'mcp'} icon={<Plug className="h-3.5 w-3.5" />} label={`Remote MCP (${mcpServers.length})`} onClick={() => setTab('mcp')} />
           <GovTab active={tab === 'audit'} icon={<FileCheck2 className="h-3.5 w-3.5" />} label={`Audit Ledger (${auditEvents.length})`} onClick={() => setTab('audit')} />
-          <GovTab active={tab === 'federation'} icon={<Link2 className="h-3.5 w-3.5" />} label={`Federation (${peers.length})`} onClick={() => setTab('federation')} />
+          <GovTab
+            active={tab === 'commons'}
+            icon={<Globe className="h-3.5 w-3.5" />}
+            label={`Reef Commons (${commonsStatus?.pending_drafts.length ?? 0})`}
+            onClick={() => setTab('commons')}
+          />
+          <GovTab active={tab === 'federation'} icon={<Link2 className="h-3.5 w-3.5" />} label={`Fleet Peering (${peers.length})`} onClick={() => setTab('federation')} />
         </div>
       </div>
 
@@ -941,14 +1030,191 @@ export function GovernanceCenterView() {
           </div>
         ) : null}
 
-        {/* FEDERATION & PEERING (SPRINT C) */}
+        {/* REEF COMMONS (TIER-1 DMZ ACTIVITYPUB) */}
+        {!loading && tab === 'commons' ? (
+          <div className="mx-auto max-w-5xl space-y-4">
+            <div className="space-y-2 rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-[var(--muse-text-primary)]">
+                    Reef Commons (Tier-1 DMZ — Default for External Collaboration)
+                  </span>
+                  <span
+                    className={cn(
+                      'rounded px-1.5 py-0.5 font-mono text-[10px]',
+                      commonsStatus?.configured
+                        ? 'bg-[var(--status-green-500)]/15 text-[var(--status-green-400)]'
+                        : 'bg-[var(--muse-card)] text-[var(--muse-text-muted)]',
+                    )}
+                  >
+                    {commonsStatus?.configured ? 'CONNECTED' : 'NOT CONFIGURED'}
+                  </span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={commonsBusy || !commonsStatus?.configured}
+                  onClick={() => void handleSyncCommons()}
+                >
+                  <RefreshCw className={cn('mr-1.5 h-3.5 w-3.5', commonsBusy && 'animate-spin')} />
+                  Sync Mentions
+                </Button>
+              </div>
+              <p className="text-[11px] text-[var(--muse-text-muted)]">
+                Public ActivityPub meeting ground (GoToSocial) where external humans and third-party bots interact with
+                your agents without touching the private control plane. Inbound mentions are quarantined into Kanban
+                Triage and require human approval before posting replies.
+              </p>
+              <div className="flex flex-wrap gap-4 font-mono text-[11px] text-[var(--muse-text-muted)]">
+                <span>
+                  Commons URL:{' '}
+                  <span className="text-[var(--muse-text-primary)]">
+                    {commonsStatus?.commons_url || 'Set GLASSREEF_COMMONS_URL'}
+                  </span>
+                </span>
+                <span>
+                  Reply Mode:{' '}
+                  <span className="text-[var(--muse-text-primary)]">
+                    {commonsStatus?.reply_mode ?? 'draft_for_approval'}
+                  </span>
+                </span>
+                <span>
+                  Federation:{' '}
+                  <span className="text-[var(--muse-text-primary)]">
+                    {commonsStatus?.federation_mode ?? 'blocklist'}
+                  </span>
+                </span>
+              </div>
+              {!commonsStatus?.configured ? (
+                <div className="rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] p-2.5 font-mono text-[11px] text-[var(--muse-text-secondary)]">
+                  Start GoToSocial locally: <code>docker compose --profile commons up -d</code>, then set{' '}
+                  <code>GLASSREEF_COMMONS_URL</code> and <code>GLASSREEF_COMMONS_TOKEN</code>.
+                </div>
+              ) : null}
+            </div>
+
+            {/* Pending HITL Draft Replies */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-[var(--muse-text-primary)]">
+                Pending Reply Approvals ({commonsStatus?.pending_drafts.length ?? 0})
+              </div>
+              {!commonsStatus?.pending_drafts.length ? (
+                <div className="rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-6 text-center text-xs text-[var(--muse-text-muted)]">
+                  No pending Reef Commons reply drafts. Inbound external mentions will appear here for human review.
+                </div>
+              ) : (
+                commonsStatus.pending_drafts.map((draft) => (
+                  <div
+                    key={draft.id}
+                    className="space-y-2.5 rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-4 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-semibold text-[var(--muse-text-primary)]">
+                          @{draft.sender_acct}
+                        </span>
+                        <span className="rounded bg-[var(--brand-violet-500)]/15 px-1.5 py-0.5 font-mono text-[10px] text-[var(--brand-violet-300)]">
+                          {draft.card_id}
+                        </span>
+                        <span className="rounded bg-[var(--muse-card)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muse-text-muted)]">
+                          source: external_commons · {draft.visibility}
+                        </span>
+                      </div>
+                      <span className="font-mono text-[10px] text-[var(--muse-text-muted)]">
+                        {draft.created_at.slice(0, 19).replace('T', ' ')}Z
+                      </span>
+                    </div>
+                    <blockquote className="rounded border-l-2 border-[var(--muse-border)] bg-[var(--muse-bg)] px-3 py-2 text-[11px] text-[var(--muse-text-secondary)]">
+                      {draft.inbound_text}
+                    </blockquote>
+                    <textarea
+                      rows={3}
+                      value={draftEdits[draft.id] ?? draft.draft_text}
+                      onChange={(e) =>
+                        setDraftEdits((prev) => ({ ...prev, [draft.id]: e.target.value }))
+                      }
+                      className="w-full rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] p-2.5 text-xs text-[var(--muse-text-primary)] focus:border-[var(--brand-violet-500)] focus:outline-none"
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={commonsBusy}
+                        onClick={() => void handleRejectCommonsDraft(draft)}
+                      >
+                        <XCircle className="mr-1 h-3.5 w-3.5" />
+                        Reject
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        disabled={commonsBusy}
+                        onClick={() => void handleApproveCommonsDraft(draft)}
+                      >
+                        <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
+                        Approve &amp; Post
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Direct Publish Composer */}
+            <form
+              onSubmit={(e) => void handlePostCommonsStatus(e)}
+              className="space-y-2.5 rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-4 text-xs"
+            >
+              <div className="font-semibold text-[var(--muse-text-primary)]">
+                Publish Announcement to Reef Commons
+              </div>
+              <textarea
+                rows={2}
+                value={commonsPostText}
+                onChange={(e) => setCommonsPostText(e.target.value)}
+                placeholder="Share a public agent status update or announcement (max 500 chars)..."
+                maxLength={500}
+                className="w-full rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] p-2.5 text-xs text-[var(--muse-text-primary)] focus:border-[var(--brand-violet-500)] focus:outline-none"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <select
+                  value={commonsVisibility}
+                  onChange={(e) => setCommonsVisibility(e.target.value)}
+                  className="rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] px-2.5 py-1.5 text-xs text-[var(--muse-text-primary)]"
+                >
+                  <option value="public">Public</option>
+                  <option value="unlisted">Unlisted</option>
+                  <option value="private">Followers Only</option>
+                  <option value="direct">Direct</option>
+                </select>
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant="secondary"
+                  disabled={commonsBusy || !commonsStatus?.configured || !commonsPostText.trim()}
+                >
+                  <Send className="mr-1.5 h-3.5 w-3.5" />
+                  Post to Commons
+                </Button>
+              </div>
+            </form>
+          </div>
+        ) : null}
+
+        {/* DIRECT FLEET PEERING (TIER-2 ADVANCED) */}
         {!loading && tab === 'federation' ? (
           <div className="mx-auto max-w-5xl space-y-4">
             <div className="rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-4 text-xs space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-[var(--muse-text-primary)]">
-                  Department A2A &amp; Signed Webhook Endpoints
-                </span>
+                <div>
+                  <span className="font-semibold text-[var(--muse-text-primary)]">
+                    Direct Fleet Peering (Tier-2 Advanced — Multi-Fleet &amp; Partner A2A)
+                  </span>
+                  <p className="mt-0.5 text-[11px] text-[var(--muse-text-muted)]">
+                    Invite-only HMAC-signed webhooks and A2A task delegation between trusted GlassReef servers you
+                    operate. For general external collaboration, use Reef Commons (Tier-1 DMZ).
+                  </p>
+                </div>
                 <Button size="sm" variant="primary" disabled={fedBusy} onClick={() => void handleCreateInvite()}>
                   <Plus className="mr-1 h-3.5 w-3.5" />
                   Generate Peering Invite

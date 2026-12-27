@@ -14,6 +14,9 @@ import {
   type CloudMemoryEntryDto,
   type CloudSandboxJobDto,
   type CloudSkillDto,
+  type CommonsDraftDto,
+  type CommonsStatusResponse,
+  type CommonsSyncResponse,
   type FactoryIncidentDto,
   type FactoryProposalDto,
   type FederationPeerDto,
@@ -180,4 +183,37 @@ export async function revokeFederationPeerAction(peerId: string): Promise<void> 
 
 export async function fetchIdentityProviders(): Promise<IdentityProvidersResponse> {
   return cloudStudioClient.getIdentityProviders(requireLiveServer());
+}
+
+export async function fetchCommonsStatus(): Promise<CommonsStatusResponse> {
+  return cloudStudioClient.getCommonsStatus(requireLiveServer());
+}
+
+export async function syncCommonsMentionsAction(payload?: {
+  profile?: string;
+  access_token?: string;
+}): Promise<CommonsSyncResponse> {
+  return cloudStudioClient.syncCommonsMentions(requireLiveServer(), payload);
+}
+
+export async function approveCommonsDraftAction(
+  draftId: string,
+  payload?: { text?: string; access_token?: string },
+): Promise<{ ok: boolean; draft: CommonsDraftDto; posted: Record<string, unknown> }> {
+  return cloudStudioClient.approveCommonsDraft(requireLiveServer(), draftId, payload);
+}
+
+export async function rejectCommonsDraftAction(
+  draftId: string,
+): Promise<{ ok: boolean; draft: CommonsDraftDto }> {
+  return cloudStudioClient.rejectCommonsDraft(requireLiveServer(), draftId);
+}
+
+export async function postCommonsStatusAction(payload: {
+  text: string;
+  visibility?: string;
+  in_reply_to_id?: string;
+  access_token?: string;
+}): Promise<{ ok: boolean; posted: Record<string, unknown> }> {
+  return cloudStudioClient.postCommonsStatus(requireLiveServer(), payload);
 }

@@ -240,6 +240,39 @@ export interface PeeringInviteResponse {
   readonly expires_at: string;
 }
 
+export interface CommonsDraftDto {
+  readonly id: string;
+  readonly status: 'pending_approval' | 'posted' | 'rejected' | string;
+  readonly reply_mode: string;
+  readonly target_profile: string;
+  readonly sender_acct: string;
+  readonly in_reply_to_id: string;
+  readonly visibility: string;
+  readonly card_id: string;
+  readonly inbound_text: string;
+  readonly draft_text: string;
+  readonly created_at: string;
+  readonly posted_status_id?: string | null;
+  readonly posted_at?: string | null;
+  readonly rejected_at?: string | null;
+}
+
+export interface CommonsStatusResponse {
+  readonly ok: boolean;
+  readonly configured: boolean;
+  readonly commons_url: string | null;
+  readonly reply_mode: string;
+  readonly federation_mode: string;
+  readonly pending_drafts: readonly CommonsDraftDto[];
+  readonly total_drafts: number;
+}
+
+export interface CommonsSyncResponse {
+  readonly ok: boolean;
+  readonly fetched: number;
+  readonly results: readonly Record<string, unknown>[];
+}
+
 export interface IdentityProvidersResponse {
   readonly oidc_enabled: boolean;
   readonly trusted_issuers: ReadonlyArray<{
@@ -513,6 +546,61 @@ export const cloudStudioClient = {
     return hermesRestClient.requestCloudJson<IdentityProvidersResponse>(
       server,
       '/api/identity/providers',
+    );
+  },
+
+  getCommonsStatus(server: ServerConnectionTarget): Promise<CommonsStatusResponse> {
+    return hermesRestClient.requestCloudJson<CommonsStatusResponse>(
+      server,
+      '/api/commons/status',
+    );
+  },
+
+  syncCommonsMentions(
+    server: ServerConnectionTarget,
+    payload: { profile?: string; access_token?: string } = {},
+  ): Promise<CommonsSyncResponse> {
+    return hermesRestClient.requestCloudJson<CommonsSyncResponse>(
+      server,
+      '/api/commons/sync',
+      { method: 'POST', body: payload },
+    );
+  },
+
+  approveCommonsDraft(
+    server: ServerConnectionTarget,
+    draftId: string,
+    payload: { text?: string; access_token?: string } = {},
+  ): Promise<{ ok: boolean; draft: CommonsDraftDto; posted: Record<string, unknown> }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      draft: CommonsDraftDto;
+      posted: Record<string, unknown>;
+    }>(server, `/api/commons/drafts/${encodeURIComponent(draftId)}/approve`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+
+  rejectCommonsDraft(
+    server: ServerConnectionTarget,
+    draftId: string,
+  ): Promise<{ ok: boolean; draft: CommonsDraftDto }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; draft: CommonsDraftDto }>(
+      server,
+      `/api/commons/drafts/${encodeURIComponent(draftId)}/reject`,
+      { method: 'POST' },
+    );
+  },
+
+  postCommonsStatus(
+    server: ServerConnectionTarget,
+    payload: { text: string; visibility?: string; in_reply_to_id?: string; access_token?: string },
+  ): Promise<{ ok: boolean; posted: Record<string, unknown> }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; posted: Record<string, unknown> }>(
+      server,
+      '/api/commons/post',
+      { method: 'POST', body: payload },
     );
   },
 };
