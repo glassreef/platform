@@ -767,11 +767,31 @@ export class HermesRestClient {
     const response = await this.withValidBearerRetry(server, path, init);
     if (!response.ok) {
       const text = await response.text().catch(() => '');
-      throw new HttpStatusError(
-        response.status,
-        `Request to ${path} failed (HTTP ${response.status})`,
-        text,
-      );
+      const fallback = `Request to ${path} failed (HTTP ${response.status})`;
+      let readable = fallback;
+      if (text) {
+        try {
+          const parsed = JSON.parse(text) as Record<string, unknown>;
+          const detail = parsed.detail;
+          if (typeof detail === 'string' && detail.trim()) {
+            readable = detail.trim();
+          } else if (detail && typeof detail === 'object') {
+            const dObj = detail as Record<string, unknown>;
+            if (Array.isArray(dObj.violations) && dObj.violations.length > 0) {
+              readable = dObj.violations.map((v) => String(v)).join(' ');
+            } else if (typeof dObj.message === 'string' && dObj.message.trim()) {
+              readable = dObj.message.trim();
+            }
+          } else if (typeof parsed.error === 'string' && parsed.error.trim()) {
+            readable = parsed.error.trim();
+          } else if (typeof parsed.message === 'string' && parsed.message.trim()) {
+            readable = parsed.message.trim();
+          }
+        } catch {
+          // Non-JSON error body; keep fallback
+        }
+      }
+      throw new HttpStatusError(response.status, readable, text);
     }
     return (await response.json()) as T;
   }
