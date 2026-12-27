@@ -384,6 +384,82 @@ export interface MatrixSyncResponse {
   readonly results: readonly Record<string, unknown>[];
 }
 
+export interface DmzChannelCapabilitiesDto {
+  readonly channel_id: string;
+  readonly display_name: string;
+  readonly kind: 'social' | 'group_chat' | string;
+  readonly protocol: string;
+  readonly card_prefix: string;
+  readonly draft_prefix: string;
+  readonly description?: string;
+  readonly supports_visibility: boolean;
+  readonly supports_rooms: boolean;
+  readonly supports_multi_profile: boolean;
+  readonly visibility_options: readonly string[];
+  readonly max_reply_chars: number;
+  readonly sync_label?: string;
+  readonly compose_title?: string;
+  readonly compose_placeholder?: string;
+  readonly setup_hint?: string;
+}
+
+export interface DmzChannelSummaryDto {
+  readonly channel_id: string;
+  readonly capabilities: DmzChannelCapabilitiesDto;
+  readonly configured: boolean;
+  readonly metadata: Record<string, unknown>;
+  readonly reply_mode: string;
+  readonly federation_mode: string;
+  readonly pending_count: number;
+  readonly total_drafts: number;
+}
+
+export interface DmzDraftDto {
+  readonly id: string;
+  readonly card_id: string;
+  readonly channel: string;
+  readonly status: 'pending_approval' | 'posted' | 'rejected' | string;
+  readonly reply_mode: string;
+  readonly target_profile: string;
+  readonly sender_id?: string;
+  readonly sender_acct?: string;
+  readonly sender_mxid?: string;
+  readonly in_reply_to_id?: string;
+  readonly in_reply_to_event_id?: string;
+  readonly room_id?: string | null;
+  readonly visibility?: string;
+  readonly inbound_text?: string;
+  readonly incoming_text?: string;
+  readonly draft_text: string;
+  readonly created_at: string;
+  readonly posted_id?: string | null;
+  readonly posted_at?: string | null;
+  readonly rejected_at?: string | null;
+  readonly drafted_by_agent?: boolean;
+  readonly drafted_model?: string | null;
+}
+
+export interface DmzChannelStatusResponse {
+  readonly ok: boolean;
+  readonly channel_id: string;
+  readonly capabilities: DmzChannelCapabilitiesDto;
+  readonly configured: boolean;
+  readonly metadata: Record<string, unknown>;
+  readonly reply_mode: string;
+  readonly federation_mode: string;
+  readonly pending_drafts: readonly DmzDraftDto[];
+  readonly total_drafts: number;
+}
+
+export interface DmzSyncResponse {
+  readonly ok: boolean;
+  readonly channel_id: string;
+  readonly fetched: number;
+  readonly profiles_synced?: readonly string[];
+  readonly next_cursor?: string | null;
+  readonly results: readonly Record<string, unknown>[];
+}
+
 export interface IdentityProvidersResponse {
   readonly oidc_enabled: boolean;
   readonly trusted_issuers: ReadonlyArray<{
@@ -831,6 +907,97 @@ export const cloudStudioClient = {
     return hermesRestClient.requestCloudJson<{ ok: boolean; posted: Record<string, unknown> }>(
       server,
       '/api/matrix/send',
+      { method: 'POST', body: payload },
+    );
+  },
+
+  listDmzChannels(
+    server: ServerConnectionTarget,
+  ): Promise<{ ok: boolean; channels: readonly DmzChannelSummaryDto[] }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      channels: readonly DmzChannelSummaryDto[];
+    }>(server, '/api/dmz/channels');
+  },
+
+  getDmzChannelStatus(
+    server: ServerConnectionTarget,
+    channelId: string,
+  ): Promise<DmzChannelStatusResponse> {
+    return hermesRestClient.requestCloudJson<DmzChannelStatusResponse>(
+      server,
+      `/api/dmz/${encodeURIComponent(channelId)}/status`,
+    );
+  },
+
+  syncDmzChannel(
+    server: ServerConnectionTarget,
+    channelId: string,
+    payload: { profile?: string; access_token?: string; limit?: number } = {},
+  ): Promise<DmzSyncResponse> {
+    return hermesRestClient.requestCloudJson<DmzSyncResponse>(
+      server,
+      `/api/dmz/${encodeURIComponent(channelId)}/sync`,
+      { method: 'POST', body: payload },
+    );
+  },
+
+  generateDmzDraft(
+    server: ServerConnectionTarget,
+    channelId: string,
+    draftId: string,
+  ): Promise<{ ok: boolean; draft: DmzDraftDto }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; draft: DmzDraftDto }>(
+      server,
+      `/api/dmz/${encodeURIComponent(channelId)}/drafts/${encodeURIComponent(draftId)}/generate`,
+      { method: 'POST' },
+    );
+  },
+
+  approveDmzDraft(
+    server: ServerConnectionTarget,
+    channelId: string,
+    draftId: string,
+    payload: { text?: string; access_token?: string } = {},
+  ): Promise<{ ok: boolean; draft: DmzDraftDto; posted: Record<string, unknown> }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      draft: DmzDraftDto;
+      posted: Record<string, unknown>;
+    }>(
+      server,
+      `/api/dmz/${encodeURIComponent(channelId)}/drafts/${encodeURIComponent(draftId)}/approve`,
+      { method: 'POST', body: payload },
+    );
+  },
+
+  rejectDmzDraft(
+    server: ServerConnectionTarget,
+    channelId: string,
+    draftId: string,
+  ): Promise<{ ok: boolean; draft: DmzDraftDto }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; draft: DmzDraftDto }>(
+      server,
+      `/api/dmz/${encodeURIComponent(channelId)}/drafts/${encodeURIComponent(draftId)}/reject`,
+      { method: 'POST' },
+    );
+  },
+
+  sendDmzMessage(
+    server: ServerConnectionTarget,
+    channelId: string,
+    payload: {
+      text: string;
+      room_id?: string;
+      visibility?: string;
+      profile?: string;
+      in_reply_to_id?: string;
+      access_token?: string;
+    },
+  ): Promise<{ ok: boolean; posted: Record<string, unknown> }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; posted: Record<string, unknown> }>(
+      server,
+      `/api/dmz/${encodeURIComponent(channelId)}/send`,
       { method: 'POST', body: payload },
     );
   },

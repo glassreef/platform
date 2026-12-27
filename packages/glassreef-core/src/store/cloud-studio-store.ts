@@ -17,6 +17,10 @@ import {
   type CommonsDraftDto,
   type CommonsStatusResponse,
   type CommonsSyncResponse,
+  type DmzChannelStatusResponse,
+  type DmzChannelSummaryDto,
+  type DmzDraftDto,
+  type DmzSyncResponse,
   type MatrixDraftDto,
   type MatrixStatusResponse,
   type MatrixSyncResponse,
@@ -299,4 +303,65 @@ export async function fetchFederationPeerAgents(
   return cloudStudioClient.getFederationPeerAgents(requireLiveServer(), peerId);
 }
 
-export type { FederationPeerAgentDto, FederationPeerAgentsResponse };
+export async function fetchDmzChannels(): Promise<readonly DmzChannelSummaryDto[]> {
+  const res = await cloudStudioClient.listDmzChannels(requireLiveServer());
+  return res.channels ?? [];
+}
+
+export async function fetchDmzChannelStatus(
+  channelId: string,
+): Promise<DmzChannelStatusResponse> {
+  return cloudStudioClient.getDmzChannelStatus(requireLiveServer(), channelId);
+}
+
+export async function syncDmzChannelAction(
+  channelId: string,
+  payload?: { profile?: string; access_token?: string; limit?: number },
+): Promise<DmzSyncResponse> {
+  return cloudStudioClient.syncDmzChannel(requireLiveServer(), channelId, payload);
+}
+
+export async function generateDmzDraftAction(
+  channelId: string,
+  draftId: string,
+): Promise<{ ok: boolean; draft: DmzDraftDto }> {
+  return cloudStudioClient.generateDmzDraft(requireLiveServer(), channelId, draftId);
+}
+
+export async function approveDmzDraftAction(
+  channelId: string,
+  draftId: string,
+  payload?: { text?: string; access_token?: string },
+): Promise<{ ok: boolean; draft: DmzDraftDto; posted: Record<string, unknown> }> {
+  return cloudStudioClient.approveDmzDraft(requireLiveServer(), channelId, draftId, payload);
+}
+
+export async function rejectDmzDraftAction(
+  channelId: string,
+  draftId: string,
+): Promise<{ ok: boolean; draft: DmzDraftDto }> {
+  return cloudStudioClient.rejectDmzDraft(requireLiveServer(), channelId, draftId);
+}
+
+export async function sendDmzMessageAction(
+  channelId: string,
+  payload: {
+    text: string;
+    room_id?: string;
+    visibility?: string;
+    profile?: string;
+    in_reply_to_id?: string;
+    access_token?: string;
+  },
+): Promise<{ ok: boolean; posted: Record<string, unknown> }> {
+  return cloudStudioClient.sendDmzMessage(requireLiveServer(), channelId, payload);
+}
+
+export type {
+  DmzChannelStatusResponse,
+  DmzChannelSummaryDto,
+  DmzDraftDto,
+  DmzSyncResponse,
+  FederationPeerAgentDto,
+  FederationPeerAgentsResponse,
+};
