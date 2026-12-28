@@ -1,5 +1,5 @@
-export type GlassReefThemePackId = 'muse-warm' | 'glassreef-industrial';
-export type GlassReefTypographyPreset = 'precision' | 'editorial' | 'friendly';
+export type GlassReefThemePackId = 'muse-warm' | 'glassreef-industrial' | 'reef-glass';
+export type GlassReefTypographyPreset = 'precision' | 'editorial' | 'friendly' | 'reef';
 export type GlassReefDensity = 'compact' | 'comfortable';
 
 export interface GlassReefThemePackMeta {
@@ -13,6 +13,15 @@ export interface GlassReefThemePackMeta {
 }
 
 export const GLASSREEF_THEME_PACKS: Readonly<Record<GlassReefThemePackId, GlassReefThemePackMeta>> = {
+  'reef-glass': {
+    id: 'reef-glass',
+    name: 'Bioluminescent Reef Glass',
+    description: 'Deep abyssal ocean glass & coastal sea-glass surfaces with seafoam teal and coral accents.',
+    defaultDarkCanvas: 'graphite',
+    defaultLightCanvas: 'white',
+    defaultTypography: 'reef',
+    defaultDensity: 'comfortable',
+  },
   'muse-warm': {
     id: 'muse-warm',
     name: 'Muse Warm',

@@ -261,9 +261,9 @@ export function CommandPaletteModal({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && handleClose()}>
-      <DialogContent className="max-w-lg gap-0 overflow-hidden border border-[var(--muse-border)] bg-[var(--muse-surface)] p-0 shadow-2xl">
-        <div className="flex items-center gap-2.5 border-b border-[var(--muse-border)] py-3 pl-3.5 pr-10">
-          <Search className="h-4 w-4 shrink-0 text-[var(--muse-text-muted)]" aria-hidden="true" />
+      <DialogContent className="max-w-lg gap-0 overflow-hidden p-0">
+        <div className="flex items-center gap-2.5 border-b border-[var(--glassreef-glass-border)] py-3.5 pl-4 pr-11">
+          <Search className="h-4 w-4 shrink-0 text-[var(--brand-violet-500)]" aria-hidden="true" />
           <input
             type="text"
             autoFocus
@@ -273,12 +273,12 @@ export function CommandPaletteModal({
               setSelectedIndex(0);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Jump to view, switch mode, or run a command…"
+            placeholder="Jump to a Reef view, agent, or slash command…"
             className="w-full bg-transparent text-sm text-[var(--muse-text-primary)] placeholder:text-[var(--muse-text-muted)] focus:outline-none"
           />
         </div>
 
-        <div className="max-h-[360px] overflow-y-auto p-1.5">
+        <div className="max-h-[360px] overflow-y-auto p-2">
           {filtered.length === 0 ? (
             <div className="px-3 py-8 text-center text-xs text-[var(--muse-text-muted)]">
               No matching commands or views.
@@ -291,7 +291,7 @@ export function CommandPaletteModal({
               return (
                 <div key={item.id}>
                   {item.group !== prevGroup ? (
-                    <div className="px-2.5 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--muse-text-muted)]">
+                    <div className="px-2.5 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muse-text-muted)]">
                       {item.group}
                     </div>
                   ) : null}
@@ -303,16 +303,16 @@ export function CommandPaletteModal({
                       handleClose();
                     }}
                     className={cn(
-                      'flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--muse-radius-sm)] px-2.5 py-2 text-left text-xs transition-colors',
+                      'flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-all',
                       isSelected
-                        ? 'bg-[var(--brand-violet-600)]/18 text-[var(--muse-text-primary)]'
-                        : 'text-[var(--muse-text-secondary)] hover:bg-[var(--muse-card)]',
+                        ? 'border border-[var(--glassreef-glass-border-strong)] bg-[var(--glassreef-accent-soft)] text-[var(--muse-text-primary)]'
+                        : 'border border-transparent text-[var(--muse-text-secondary)] hover:bg-[var(--muse-card)]/70',
                     )}
                   >
-                    <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--brand-violet-400)]" />
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--brand-violet-500)]" />
                     <span className="min-w-0 flex-1 truncate font-medium">{item.label}</span>
                     {item.hint ? (
-                      <span className="shrink-0 rounded bg-[var(--muse-card)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muse-text-muted)]">
+                      <span className="shrink-0 rounded-md bg-[var(--muse-pill)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muse-text-muted)]">
                         {item.hint}
                       </span>
                     ) : null}

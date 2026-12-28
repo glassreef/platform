@@ -34,10 +34,10 @@ export function SheetContent({
 }: SheetContentProps) {
   return (
     <SheetPortal>
-      <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm" />
+      <RadixDialog.Overlay className="fixed inset-0 z-50 bg-[#02070f]/72 backdrop-blur-md" />
       <RadixDialog.Content
         className={cn(
-          'fixed z-50 flex flex-col bg-[var(--muse-surface)] text-[var(--muse-text-primary)] shadow-2xl focus-visible:outline-none',
+          'fixed z-50 flex flex-col reef-glass-pane text-[var(--muse-text-primary)] shadow-[var(--glassreef-shadow-float)] focus-visible:outline-none',
           SHEET_SIDE_STYLES[side],
           className,
         )}

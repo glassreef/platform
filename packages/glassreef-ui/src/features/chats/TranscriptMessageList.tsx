@@ -289,10 +289,10 @@ export function TranscriptMessageList({
               return (
                 <div key={msg.rowId} className="flex justify-end">
                   <div
-                    className={`max-w-[85%] space-y-2 rounded-[var(--muse-radius-card)] px-4 py-3 text-sm leading-relaxed ${
+                    className={`max-w-[82%] space-y-2 rounded-2xl rounded-tr-sm px-4 py-3 text-sm leading-relaxed backdrop-blur-md ${
                       isBubbles
-                        ? 'bg-[var(--brand-violet-600)] text-white shadow-sm'
-                        : 'border border-[var(--muse-border)] bg-[var(--muse-card)] text-[var(--muse-text-primary)]'
+                        ? 'bg-gradient-to-br from-[var(--brand-violet-600)] to-[var(--reef-cyan,#0284c7)] text-[var(--glassreef-accent-fg,#031318)] font-medium shadow-[0_6px_22px_rgba(20,184,166,0.22)]'
+                        : 'border border-[var(--glassreef-glass-border-strong,var(--muse-border))] bg-[var(--glassreef-accent-soft,var(--muse-card))] text-[var(--muse-text-primary)]'
                     }`}
                   >
                     {parsed.files.length > 0 && (
@@ -337,20 +337,23 @@ export function TranscriptMessageList({
                   seed={profileName}
                   src={companion?.avatarDataUrl}
                   size="sm"
-                  className="mt-0.5"
+                  className="mt-1"
                 />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-[var(--muse-text-secondary)]">
+                    <span className="text-xs font-semibold tracking-tight text-[var(--muse-text-primary)]">
                       {companion?.displayName ?? profileName}
+                    </span>
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--muse-text-muted)]">
+                      agent
                     </span>
                   </div>
 
                   <div
                     className={
                       isBubbles
-                        ? 'rounded-[var(--muse-radius-card)] border border-[var(--muse-border)] bg-[var(--muse-surface)] px-4 py-3'
-                        : ''
+                        ? 'rounded-2xl rounded-tl-sm border border-[var(--glassreef-glass-border,var(--muse-border))] border-l-2 border-l-[var(--brand-violet-500)] bg-[var(--muse-card)]/75 px-4 py-3.5 shadow-[var(--glassreef-shadow-card)] backdrop-blur-md'
+                        : 'rounded-2xl border border-[var(--glassreef-glass-border,var(--muse-border))] border-l-2 border-l-[var(--brand-violet-500)]/70 bg-[var(--muse-card)]/55 px-4 py-3.5 backdrop-blur-sm'
                     }
                   >
                     <EditorialMarkdown

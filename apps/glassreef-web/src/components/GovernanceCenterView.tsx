@@ -16,8 +16,6 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
-  Send,
-  Shield,
   Sparkles,
   Terminal,
   Trash2,
@@ -371,52 +369,115 @@ export function GovernanceCenterView() {
   const totalDmzPending = dmzChannels.reduce((acc, ch) => acc + (ch.pending_count || 0), 0);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--muse-bg)]">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--muse-border)] bg-[var(--muse-surface)] px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <Shield className="h-4 w-4 text-[var(--brand-violet-400)]" aria-hidden="true" />
-          <div>
-            <h2 className="text-sm font-semibold text-[var(--muse-text-primary)]">
-              Governance &amp; Cloud Ops
-            </h2>
-            <p className="text-[11px] text-[var(--muse-text-muted)]">
-              Skills Registry, 3-Tier Memory, Sandbox, Remote MCP, Audit Ledger, Reef Commons &amp; Fleet Peering.
-            </p>
-          </div>
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+      {/* Desktop Grouped Vertical Governance Navigation */}
+      <aside
+        aria-label="Governance sections"
+        className="hidden w-60 shrink-0 flex-col gap-5 overflow-y-auto border-r border-[var(--glassreef-glass-border)] bg-[var(--muse-surface)]/45 p-3.5 md:flex"
+      >
+        <div className="space-y-1">
+          <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muse-text-muted)]">
+            Agent Intelligence
+          </p>
+          <GovNavButton
+            active={tab === 'skills'}
+            icon={<Sparkles className="h-3.5 w-3.5" />}
+            label="Skills Registry"
+            count={skills.length}
+            onClick={() => setTab('skills')}
+          />
+          <GovNavButton
+            active={tab === 'incidents'}
+            icon={<AlertTriangle className="h-3.5 w-3.5" />}
+            label="Learning & Proposals"
+            count={incidents.length + proposals.length}
+            onClick={() => setTab('incidents')}
+          />
+          <GovNavButton
+            active={tab === 'memory'}
+            icon={<Brain className="h-3.5 w-3.5" />}
+            label="3-Tier Memory"
+            count={memories.length}
+            onClick={() => setTab('memory')}
+          />
         </div>
 
-        <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] p-0.5">
+        <div className="space-y-1">
+          <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muse-text-muted)]">
+            Execution &amp; Trust
+          </p>
+          <GovNavButton
+            active={tab === 'sandbox'}
+            icon={<Terminal className="h-3.5 w-3.5" />}
+            label="Sandbox"
+            onClick={() => setTab('sandbox')}
+          />
+          <GovNavButton
+            active={tab === 'mcp'}
+            icon={<Plug className="h-3.5 w-3.5" />}
+            label="Remote MCP"
+            count={mcpServers.length}
+            onClick={() => setTab('mcp')}
+          />
+          <GovNavButton
+            active={tab === 'audit'}
+            icon={<FileCheck2 className="h-3.5 w-3.5" />}
+            label="Audit Ledger"
+            count={auditEvents.length}
+            onClick={() => setTab('audit')}
+          />
+        </div>
+
+        <div className="space-y-1">
+          <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muse-text-muted)]">
+            External Collaboration
+          </p>
+          <GovNavButton
+            active={tab === 'dmz'}
+            icon={<Globe className="h-3.5 w-3.5" />}
+            label="Reef Commons (Tier-1 DMZ)"
+            count={totalDmzPending}
+            highlightCoral={totalDmzPending > 0}
+            onClick={() => setTab('dmz')}
+          />
+          <GovNavButton
+            active={tab === 'federation'}
+            icon={<Link2 className="h-3.5 w-3.5" />}
+            label="Fleet Peering (Tier-2)"
+            count={peers.length}
+            onClick={() => setTab('federation')}
+          />
+        </div>
+      </aside>
+
+      {/* Main Content Pane */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Mobile Horizontal Pill Navigation */}
+        <div className="flex items-center gap-1 overflow-x-auto border-b border-[var(--glassreef-glass-border)] bg-[var(--muse-surface)]/45 px-3 py-2 md:hidden">
           <GovTab active={tab === 'skills'} icon={<Sparkles className="h-3.5 w-3.5" />} label={`Skills (${skills.length})`} onClick={() => setTab('skills')} />
           <GovTab active={tab === 'incidents'} icon={<AlertTriangle className="h-3.5 w-3.5" />} label={`Learning (${incidents.length + proposals.length})`} onClick={() => setTab('incidents')} />
           <GovTab active={tab === 'memory'} icon={<Brain className="h-3.5 w-3.5" />} label={`Memory (${memories.length})`} onClick={() => setTab('memory')} />
           <GovTab active={tab === 'sandbox'} icon={<Terminal className="h-3.5 w-3.5" />} label="Sandbox" onClick={() => setTab('sandbox')} />
-          <GovTab active={tab === 'mcp'} icon={<Plug className="h-3.5 w-3.5" />} label={`Remote MCP (${mcpServers.length})`} onClick={() => setTab('mcp')} />
-          <GovTab active={tab === 'audit'} icon={<FileCheck2 className="h-3.5 w-3.5" />} label={`Audit Ledger (${auditEvents.length})`} onClick={() => setTab('audit')} />
-          <GovTab
-            active={tab === 'dmz'}
-            icon={<Globe className="h-3.5 w-3.5" />}
-            label={`DMZ Channels (${totalDmzPending})`}
-            onClick={() => setTab('dmz')}
-          />
-          <GovTab active={tab === 'federation'} icon={<Link2 className="h-3.5 w-3.5" />} label={`Fleet Peering (${peers.length})`} onClick={() => setTab('federation')} />
+          <GovTab active={tab === 'mcp'} icon={<Plug className="h-3.5 w-3.5" />} label={`MCP (${mcpServers.length})`} onClick={() => setTab('mcp')} />
+          <GovTab active={tab === 'audit'} icon={<FileCheck2 className="h-3.5 w-3.5" />} label={`Audit (${auditEvents.length})`} onClick={() => setTab('audit')} />
+          <GovTab active={tab === 'dmz'} icon={<Globe className="h-3.5 w-3.5" />} label={`Tier-1 DMZ (${totalDmzPending})`} onClick={() => setTab('dmz')} />
+          <GovTab active={tab === 'federation'} icon={<Link2 className="h-3.5 w-3.5" />} label={`Tier-2 Peering (${peers.length})`} onClick={() => setTab('federation')} />
         </div>
-      </div>
 
       {notice ? (
-        <div className="flex items-center gap-2 border-b border-[var(--status-green-500)]/30 bg-[var(--status-green-500)]/10 px-4 py-2 text-xs text-[var(--status-green-400)]">
+        <div className="flex items-center gap-2 border-b border-[var(--status-green-500)]/30 bg-[var(--status-green-500)]/10 px-4 py-2 text-xs text-[var(--status-green-500)]">
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
           <span>{notice}</span>
         </div>
       ) : null}
 
       {error ? (
-        <div className="border-b border-[var(--status-red-500)]/30 bg-[var(--status-red-500)]/10 px-4 py-2 text-xs text-[var(--status-red-400)]">
+        <div className="border-b border-[var(--reef-coral-border)] bg-[var(--reef-coral-soft)] px-4 py-2 text-xs text-[var(--reef-coral)]">
           {error}
         </div>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
         {loading ? (
           <div className="flex h-40 items-center justify-center gap-2 text-xs text-[var(--muse-text-muted)]">
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -1023,7 +1084,56 @@ export function GovernanceCenterView() {
           </div>
         ) : null}
       </div>
+      </div>
     </div>
+  );
+}
+
+function GovNavButton({
+  active,
+  icon,
+  label,
+  count,
+  highlightCoral = false,
+  onClick,
+}: {
+  active: boolean;
+  icon: React.ReactNode;
+  label: string;
+  count?: number;
+  highlightCoral?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition-all',
+        active
+          ? 'border-[var(--glassreef-glass-border-strong)] bg-[var(--glassreef-accent-soft)] text-[var(--muse-text-primary)]'
+          : 'border-transparent text-[var(--muse-text-secondary)] hover:bg-[var(--muse-card)]/65 hover:text-[var(--muse-text-primary)]',
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <span className={active ? 'text-[var(--brand-violet-500)]' : 'text-[var(--muse-text-muted)]'}>
+          {icon}
+        </span>
+        <span className="truncate">{label}</span>
+      </span>
+      {count !== undefined ? (
+        <span
+          className={cn(
+            'shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums',
+            highlightCoral
+              ? 'reef-coral-pill'
+              : 'bg-[var(--muse-pill)] text-[var(--muse-text-secondary)]',
+          )}
+        >
+          {count}
+        </span>
+      ) : null}
+    </button>
   );
 }
 
@@ -1043,9 +1153,9 @@ function GovTab({
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium transition-colors',
+        'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all',
         active
-          ? 'bg-[var(--muse-card)] text-[var(--muse-text-primary)] shadow-xs'
+          ? 'bg-[var(--glassreef-accent-soft)] text-[var(--glassreef-accent-text)]'
           : 'text-[var(--muse-text-muted)] hover:text-[var(--muse-text-primary)]',
       )}
     >

@@ -3,16 +3,16 @@ import { useState } from 'react';
 import { cn } from '@glassreef/core/lib/utils/cn';
 
 const GRADIENT_PALETTES: readonly [string, string, string][] = [
-  ['#6d28d9', '#8b5cf6', '#312e81'],
-  ['#1f4e79', '#3a7ca5', '#1e3a5f'],
-  ['#a69a6b', '#8d7b4a', '#4f462d'],
-  ['#b45309', '#f59e0b', '#78350f'],
-  ['#0f766e', '#14b8a6', '#134e4a'],
-  ['#9d174d', '#ec4899', '#500724'],
-  ['#4338ca', '#6366f1', '#1e1b4b'],
-  ['#15803d', '#10b981', '#064e3b'],
-  ['#c2410c', '#fb923c', '#7c2d12'],
-  ['#5b21b6', '#a855f7', '#2e1065'],
+  ['#0d9488', '#2dd4bf', '#0f4c5c'],
+  ['#0284c7', '#38bdf8', '#0c4a6e'],
+  ['#e11d48', '#fb7185', '#4c0519'],
+  ['#0f766e', '#34d399', '#064e3b'],
+  ['#0369a1', '#22d3ee', '#164e63'],
+  ['#d97706', '#fbbf24', '#451a03'],
+  ['#4f46e5', '#818cf8', '#1e1b4b'],
+  ['#0891b2', '#67e8f9', '#083344'],
+  ['#be123c', '#fda4af', '#4c0519'],
+  ['#059669', '#6ee7b7', '#064e3b'],
 ];
 
 export function djb2Hash(input: string): number {
@@ -46,9 +46,9 @@ export function companionInitials(name: string): string {
 export type CompanionArtworkSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'portrait';
 
 const SIZE_CLASSES: Record<CompanionArtworkSize, string> = {
-  xs: 'h-6 w-6 rounded-full text-[10px]',
-  sm: 'h-8 w-8 rounded-full text-xs',
-  md: 'h-10 w-10 rounded-full text-sm',
+  xs: 'h-6 w-6 rounded-lg text-[10px]',
+  sm: 'h-8 w-8 rounded-[10px] text-xs',
+  md: 'h-10 w-10 rounded-xl text-sm',
   lg: 'h-14 w-14 rounded-2xl text-base',
   xl: 'h-24 w-24 rounded-3xl text-2xl',
   portrait: 'h-[200px] w-[150px] rounded-[var(--muse-radius-card)] text-3xl',

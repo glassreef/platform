@@ -126,11 +126,15 @@ export function OperationsDrawer({
   return (
     <aside
       aria-label="Operations Drawer"
-      className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[400px] flex-col border-l border-[var(--muse-border)] bg-[var(--muse-surface)] shadow-2xl xl:static xl:z-auto xl:w-[368px] xl:shrink-0 xl:shadow-none"
+      className="reef-glass-pane fixed inset-y-2 right-2 z-40 flex w-[calc(100vw-1rem)] max-w-[400px] flex-col rounded-2xl shadow-[var(--glassreef-shadow-float)] xl:static xl:z-auto xl:w-[388px] xl:shrink-0"
     >
       {/* Drawer Tab Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--muse-border)] px-3 py-2">
-        <div role="tablist" aria-label="Operations channels" className="flex items-center gap-1">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--glassreef-glass-border)] px-3 py-2">
+        <div
+          role="tablist"
+          aria-label="Operations channels"
+          className="inline-flex items-center gap-0.5 rounded-xl border border-[var(--glassreef-glass-border)] bg-[var(--muse-pill)]/65 p-0.5"
+        >
           {DRAWER_TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -142,13 +146,13 @@ export function OperationsDrawer({
                 aria-selected={active}
                 onClick={() => onTabChange(tab.id)}
                 className={cn(
-                  'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[var(--muse-radius-sm)] px-2.5 text-xs font-medium transition-colors',
+                  'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[9px] px-2.5 text-xs font-semibold transition-all',
                   active
-                    ? 'bg-[var(--brand-violet-600)]/20 text-[var(--brand-violet-200)]'
-                    : 'text-[var(--muse-text-secondary)] hover:bg-[var(--muse-card)] hover:text-[var(--muse-text-primary)]',
+                    ? 'bg-gradient-to-r from-[var(--brand-violet-600)] to-[var(--reef-cyan,#0284c7)] text-[var(--glassreef-accent-fg,#031318)] shadow-xs'
+                    : 'text-[var(--muse-text-secondary)] hover:text-[var(--muse-text-primary)]',
                 )}
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon className="h-3 w-3" aria-hidden="true" />
                 <span>{tab.id === 'glassreef' ? orchestratorTabLabel : tab.label}</span>
               </button>
             );
@@ -159,6 +163,7 @@ export function OperationsDrawer({
           variant="ghost"
           aria-label="Close operations drawer"
           onClick={onClose}
+          className="h-8 w-8 min-h-8 min-w-8"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </Button>

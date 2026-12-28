@@ -64,11 +64,18 @@ export function DmzChannelPanel({
   }, [channelId, onError]);
 
   useEffect(() => {
-    setLoading(true);
-    setDraftEdits({});
-    setRoomInput('');
-    setPostText('');
-    void refresh();
+    let active = true;
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      setLoading(true);
+      setDraftEdits({});
+      setRoomInput('');
+      setPostText('');
+      await refresh();
+    });
+    return () => {
+      active = false;
+    };
   }, [refresh]);
 
   if (loading && !status) {

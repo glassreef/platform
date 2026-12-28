@@ -74,12 +74,50 @@
   --muse-font-body: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+[data-typography="reef"] {
+  --muse-font-heading: "Space Grotesk", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --muse-font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+}
+
 [data-density="compact"] {
   --glassreef-card-padding: 0.75rem;
 }
 
 [data-density="comfortable"] {
   --glassreef-card-padding: 1rem;
+}
+
+/* Bioluminescent Reef Glass Surfaces & Ambient Canvas */
+.reef-canvas {
+  background: var(--reef-ambient-bg, var(--muse-bg));
+}
+
+.reef-glass-pane {
+  background: var(--glassreef-glass-bg, var(--muse-surface));
+  backdrop-filter: blur(var(--glassreef-glass-blur, 20px)) saturate(1.45);
+  -webkit-backdrop-filter: blur(var(--glassreef-glass-blur, 20px)) saturate(1.45);
+  border: 1px solid var(--glassreef-glass-border, var(--muse-border));
+  box-shadow: var(--glassreef-shadow-card, 0 4px 18px rgba(0, 0, 0, 0.25));
+}
+
+.reef-glass-card {
+  background: var(--muse-card);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  border: 1px solid var(--glassreef-glass-border, var(--muse-border));
+  border-radius: var(--muse-radius-card, 18px);
+  box-shadow: var(--glassreef-shadow-card, 0 4px 16px rgba(0, 0, 0, 0.24));
+  transition: transform 200ms var(--glassreef-ease-spring, ease), border-color 180ms ease, box-shadow 200ms ease;
+}
+
+.reef-glass-card:hover {
+  border-color: var(--glassreef-glass-border-strong, rgba(45, 212, 191, 0.32));
+}
+
+.reef-coral-pill {
+  background: var(--reef-coral-soft, rgba(251, 113, 133, 0.15));
+  border: 1px solid var(--reef-coral-border, rgba(251, 113, 133, 0.35));
+  color: var(--reef-coral, #fb7185);
 }
 
 /* Modern translucent glass chrome & spatial card utilities (v2 Design System) */

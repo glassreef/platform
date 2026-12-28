@@ -107,7 +107,7 @@ export function ChatComposer({
   profileName,
   sessionKey,
   isStreaming,
-  placeholder = 'Message your companion...',
+  placeholder = 'Message agent...',
   onOpenVoice,
   onSlashCommand,
 }: ChatComposerProps) {
@@ -482,12 +482,12 @@ export function ChatComposer({
           </div>
         )}
 
-        {/* Main Input Box */}
+        {/* Main Input Box — Floating Reef Glass Dock */}
         <div
-          className={`flex items-end gap-2 rounded-[var(--muse-radius-xl)] border bg-[var(--muse-card)] p-2 transition-colors ${
+          className={`flex items-end gap-2 rounded-2xl border bg-[var(--muse-card)]/85 p-2 shadow-[var(--glassreef-shadow-float)] backdrop-blur-xl transition-all ${
             dragActive
               ? 'border-[var(--brand-violet-500)] ring-2 ring-[var(--brand-violet-500)]/30'
-              : 'border-[var(--muse-border)] focus-within:border-[var(--brand-violet-500)]'
+              : 'border-[var(--glassreef-glass-border,var(--muse-border))] focus-within:border-[var(--brand-violet-500)]/70 focus-within:shadow-[0_0_24px_rgba(45,212,191,0.16)]'
           }`}
         >
           <input

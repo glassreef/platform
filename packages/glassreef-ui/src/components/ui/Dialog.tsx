@@ -15,7 +15,7 @@ export function DialogOverlay({ className, ...props }: DialogOverlayProps) {
   return (
     <RadixDialog.Overlay
       className={cn(
-        'fixed inset-0 z-50 bg-black/70 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out',
+        'fixed inset-0 z-50 bg-[#02070f]/75 backdrop-blur-md data-[state=open]:animate-in data-[state=closed]:animate-out',
         className,
       )}
       {...props}
@@ -50,7 +50,7 @@ export function DialogContent({
         className={cn(
           'fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2',
           'max-h-[90vh] overflow-y-auto rounded-[var(--muse-radius-xl)]',
-          'border border-[var(--muse-border)] bg-[var(--muse-surface)] p-6 text-[var(--muse-text-primary)] shadow-2xl',
+          'reef-glass-pane border border-[var(--glassreef-glass-border,var(--muse-border))] p-6 text-[var(--muse-text-primary)] shadow-[var(--glassreef-shadow-float)]',
           'focus-visible:outline-none',
           DIALOG_SIZES[size],
           className,

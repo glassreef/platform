@@ -707,39 +707,64 @@ export function OnboardingScreen({
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[var(--muse-bg)] px-4 py-10 text-[var(--muse-text-primary)]">
-      <div className="w-full max-w-md space-y-6">
-        {/* Brand Splash */}
-        <header className="flex flex-col items-center gap-3 text-center">
+    <div className="reef-canvas flex min-h-screen w-full flex-col items-center justify-center px-4 py-10 text-[var(--muse-text-primary)] sm:px-6 lg:px-10">
+      <div className="grid w-full max-w-5xl items-center gap-8 lg:grid-cols-12 lg:gap-12">
+        {/* Left Architectural Showcase Column */}
+        <header className="flex flex-col items-center gap-5 text-center lg:col-span-5 lg:items-start lg:text-left">
           <div className="relative">
             <div
               aria-hidden="true"
-              className="absolute -inset-3 rounded-full bg-[var(--brand-violet-600)]/35 blur-xl"
+              className="absolute -inset-4 rounded-3xl bg-gradient-to-tr from-[var(--brand-violet-500)]/30 via-[var(--reef-cyan,#38bdf8)]/20 to-[var(--reef-coral,#fb7185)]/15 blur-2xl"
             />
             {effectiveLogoUrl && !logoFailed ? (
               <img
                 src={effectiveLogoUrl}
                 alt={appTitle}
-                width={72}
-                height={72}
+                width={84}
+                height={84}
                 onError={() => setLogoFailed(true)}
-                className="relative h-[72px] w-[72px] rounded-2xl border border-[var(--brand-violet-500)]/40 shadow-lg object-cover"
+                className="relative h-[84px] w-[84px] rounded-3xl border border-[var(--glassreef-glass-border-strong,var(--brand-violet-500))]/50 bg-[var(--muse-card)]/70 object-cover p-1.5 shadow-[0_12px_36px_rgba(1,6,14,0.45)]"
               />
             ) : (
               <div
                 aria-hidden="true"
-                className="relative flex h-[72px] w-[72px] items-center justify-center rounded-2xl border border-[var(--brand-violet-500)]/40 bg-[var(--muse-surface)] text-2xl font-bold text-[var(--brand-violet-500)] shadow-lg"
+                className="relative flex h-[84px] w-[84px] items-center justify-center rounded-3xl border border-[var(--glassreef-glass-border-strong,var(--brand-violet-500))]/50 bg-[var(--muse-surface)] text-3xl font-bold text-[var(--brand-violet-500)] shadow-lg"
               >
-                {appTitle.trim().charAt(0).toUpperCase() || 'A'}
+                {appTitle.trim().charAt(0).toUpperCase() || 'G'}
               </div>
             )}
           </div>
-          <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-[var(--muse-text-primary)]">
+
+          <div className="space-y-2.5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--glassreef-glass-border-strong)] bg-[var(--glassreef-accent-soft)] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--glassreef-accent-text)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-violet-500)]" />
+              Sovereign Reef Control Plane
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight text-[var(--muse-text-primary)] sm:text-4xl">
               {headingText}
             </h1>
-            <p className="text-sm text-[var(--muse-text-secondary)]">{appSubtitle}</p>
+            <p className="max-w-md text-sm leading-relaxed text-[var(--muse-text-secondary)]">
+              {appSubtitle}
+            </p>
           </div>
+
+          <div className="hidden w-full max-w-sm flex-col gap-2.5 pt-2 lg:flex">
+            <div className="reef-glass-card flex items-center gap-3 px-3.5 py-2.5">
+              <Shield className="h-4 w-4 shrink-0 text-[var(--brand-violet-500)]" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[var(--muse-text-primary)]">Human-in-the-Loop Gates</p>
+                <p className="text-[11px] text-[var(--muse-text-muted)]">Explicit sign-off before external actions &amp; deploys</p>
+              </div>
+            </div>
+            <div className="reef-glass-card flex items-center gap-3 px-3.5 py-2.5">
+              <Globe className="h-4 w-4 shrink-0 text-[var(--reef-cyan,#38bdf8)]" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[var(--muse-text-primary)]">Two-Tier Reef Federation</p>
+                <p className="text-[11px] text-[var(--muse-text-muted)]">DMZ Commons default + invite-only direct peering</p>
+              </div>
+            </div>
+          </div>
+
           {effectiveSetupGuideUrl ? (
             <a
               href={effectiveSetupGuideUrl}
@@ -753,8 +778,9 @@ export function OnboardingScreen({
           ) : null}
         </header>
 
-        {/* Main Card */}
-        <div className="rounded-[var(--muse-radius-xl)] border border-[var(--muse-border)] bg-[var(--muse-surface)] p-5 shadow-xl space-y-5">
+        {/* Right Frosted Glass Connection Card */}
+        <div className="mx-auto w-full max-w-lg space-y-5 lg:col-span-7">
+        <div className="reef-glass-pane rounded-3xl p-6 shadow-[var(--glassreef-shadow-float)] space-y-5">
           {/* Cloud sign-in (authenticating edge) */}
           {cloudAllowed && cloudPhase !== 'unavailable' && cloudPhase !== 'checking' && (
             <div
@@ -1192,6 +1218,7 @@ export function OnboardingScreen({
             )}
           </div>
         )}
+        </div>
       </div>
 
       {/* Modals */}

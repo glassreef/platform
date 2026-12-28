@@ -5,7 +5,7 @@ import '@glassreef/ui/theme/index.css';
 import { applyThemePack } from '@glassreef/ui/theme/theme-packs';
 import { App } from './App';
 
-applyThemePack('glassreef-industrial');
+applyThemePack('reef-glass');
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {

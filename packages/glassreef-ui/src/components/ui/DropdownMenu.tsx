@@ -24,8 +24,8 @@ export function DropdownMenuContent({
       <RadixDropdownMenu.Content
         sideOffset={sideOffset}
         className={cn(
-          'z-50 min-w-48 overflow-hidden rounded-[var(--muse-radius-lg)] border border-[var(--muse-border)]',
-          'bg-[var(--muse-surface)] p-1.5 text-[var(--muse-text-primary)] shadow-xl',
+          'z-50 min-w-52 overflow-hidden rounded-[var(--muse-radius-lg)] reef-glass-pane',
+          'p-1.5 text-[var(--muse-text-primary)] shadow-[var(--glassreef-shadow-float)]',
           className,
         )}
         {...props}

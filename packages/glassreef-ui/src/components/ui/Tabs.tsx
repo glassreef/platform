@@ -14,7 +14,7 @@ export function TabsList({ className, variant = 'segmented', ...props }: TabsLis
     <RadixTabs.List
       className={cn(
         variant === 'segmented'
-          ? 'inline-flex items-center gap-1 rounded-full border border-[var(--muse-border)] bg-[var(--muse-card)] p-1'
+          ? 'inline-flex items-center gap-1 rounded-xl border border-[var(--glassreef-glass-border,var(--muse-border))] bg-[var(--muse-pill)]/75 p-1 backdrop-blur-md'
           : 'inline-flex items-center gap-2 border-b border-[var(--muse-border)]',
         className,
       )}
@@ -31,11 +31,11 @@ export function TabsTrigger({ className, variant = 'segmented', ...props }: Tabs
   return (
     <RadixTabs.Trigger
       className={cn(
-        'inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap px-4 text-sm font-medium transition-colors cursor-pointer select-none',
+        'inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap px-3.5 text-xs font-semibold transition-all cursor-pointer select-none',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-violet-500)]',
         'disabled:pointer-events-none disabled:opacity-45',
         variant === 'segmented'
-          ? 'rounded-full text-[var(--muse-text-secondary)] hover:text-[var(--muse-text-primary)] data-[state=active]:bg-[var(--brand-violet-600)] data-[state=active]:text-white'
+          ? 'rounded-lg text-[var(--muse-text-secondary)] hover:text-[var(--muse-text-primary)] data-[state=active]:bg-gradient-to-r data-[state=active]:from-[var(--brand-violet-600)] data-[state=active]:to-[var(--reef-cyan,#0284c7)] data-[state=active]:text-[var(--glassreef-accent-fg,#031318)] data-[state=active]:shadow-sm'
           : 'border-b-2 border-transparent pb-2.5 text-[var(--muse-text-secondary)] hover:text-[var(--muse-text-primary)] data-[state=active]:border-[var(--brand-violet-500)] data-[state=active]:text-[var(--muse-text-primary)]',
         className,
       )}

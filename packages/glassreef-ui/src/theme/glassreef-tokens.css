@@ -1,4 +1,127 @@
-/* GlassReef Industrial Theme Pack — Spatial Obsidian/Slate & Porcelain Command Surface + Glass Tokens */
+/* Bioluminescent Reef Glass Theme Pack — Deep Reef Dark & Sea-Glass Light */
+
+[data-theme-pack="reef-glass"],
+[data-theme-pack="reef-glass"][data-theme="dark"] {
+  color-scheme: dark;
+
+  --muse-bg: #030912;
+  --muse-surface: rgba(7, 19, 34, 0.84);
+  --muse-card: rgba(11, 28, 48, 0.78);
+  --muse-pill: rgba(14, 37, 62, 0.72);
+  --muse-pill-solid: #102741;
+  --muse-border: rgba(103, 232, 249, 0.14);
+
+  --muse-text-primary: #eaf6ff;
+  --muse-text-secondary: #8eb2cc;
+  --muse-text-muted: #5b7e99;
+
+  /* Bioluminescent Reef Ambient & Glass Depth Tokens */
+  --reef-ambient-bg:
+    radial-gradient(920px 540px at 8% -6%, rgba(45, 212, 191, 0.13), transparent 62%),
+    radial-gradient(760px 480px at 94% 4%, rgba(56, 189, 248, 0.12), transparent 58%),
+    radial-gradient(640px 420px at 55% 108%, rgba(251, 113, 133, 0.06), transparent 60%),
+    #030912;
+  --glassreef-glass-bg: rgba(7, 20, 36, 0.74);
+  --glassreef-glass-border: rgba(125, 211, 252, 0.15);
+  --glassreef-glass-border-strong: rgba(45, 212, 191, 0.34);
+  --glassreef-glass-blur: 20px;
+  --glassreef-shadow-card: 0 4px 18px rgba(1, 6, 14, 0.42), inset 0 1px 0 rgba(186, 230, 253, 0.08);
+  --glassreef-shadow-float: 0 16px 40px rgba(1, 6, 14, 0.56), inset 0 1px 0 rgba(186, 230, 253, 0.10);
+  --glassreef-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Seafoam Teal Primary Accent Scale (override via applyBrandAccent() or --glassreef-brand-*) */
+  --brand-violet-50: var(--glassreef-brand-50, #f0fdfa);
+  --brand-violet-100: var(--glassreef-brand-100, #ccfbf1);
+  --brand-violet-200: var(--glassreef-brand-200, #5eead4);
+  --brand-violet-300: var(--glassreef-brand-200, #5eead4);
+  --brand-violet-500: var(--glassreef-brand-500, #2dd4bf);
+  --brand-violet-600: var(--glassreef-brand-600, #14b8a6);
+  --brand-violet-700: var(--glassreef-brand-700, #0d9488);
+  --brand-violet-900: var(--glassreef-brand-900, #134e4a);
+
+  --glassreef-accent: var(--brand-violet-500);
+  --glassreef-accent-strong: var(--brand-violet-600);
+  --glassreef-accent-soft: color-mix(in srgb, var(--brand-violet-500) 16%, transparent);
+  --glassreef-accent-text: var(--brand-violet-200);
+  --glassreef-accent-fg: #031318;
+
+  /* Reef Signature Secondary (Cyan) & Gate/Approval Accent (Coral Glow) */
+  --reef-cyan: #38bdf8;
+  --reef-coral: #fb7185;
+  --reef-coral-strong: #f43f5e;
+  --reef-coral-soft: rgba(251, 113, 133, 0.15);
+  --reef-coral-border: rgba(251, 113, 133, 0.36);
+
+  --accent-amber-500: #fbbf24;
+  --accent-amber-600: #d97706;
+  --status-green-500: #34d399;
+  --status-amber-500: #fbbf24;
+  --status-red-500: #fb7185;
+
+  /* Reef Glass Geometry */
+  --muse-radius-sm: 10px;
+  --muse-radius-md: 14px;
+  --muse-radius-lg: 18px;
+  --muse-radius-card: 18px;
+  --muse-radius-xl: 24px;
+}
+
+[data-theme-pack="reef-glass"][data-theme="light"] {
+  color-scheme: light;
+
+  --muse-bg: #ecf4f8;
+  --muse-surface: rgba(255, 255, 255, 0.86);
+  --muse-card: rgba(255, 255, 255, 0.94);
+  --muse-pill: rgba(224, 240, 247, 0.85);
+  --muse-pill-solid: #dfeef5;
+  --muse-border: rgba(12, 62, 84, 0.11);
+
+  --muse-text-primary: #071e2b;
+  --muse-text-secondary: #3b5c72;
+  --muse-text-muted: #5d7e94;
+
+  --reef-ambient-bg:
+    radial-gradient(900px 500px at 10% -8%, rgba(45, 212, 191, 0.18), transparent 60%),
+    radial-gradient(760px 460px at 92% 4%, rgba(56, 189, 248, 0.15), transparent 58%),
+    radial-gradient(640px 420px at 50% 106%, rgba(251, 113, 133, 0.08), transparent 60%),
+    #ecf4f8;
+  --glassreef-glass-bg: rgba(255, 255, 255, 0.78);
+  --glassreef-glass-border: rgba(12, 62, 84, 0.10);
+  --glassreef-glass-border-strong: rgba(13, 148, 136, 0.32);
+  --glassreef-glass-blur: 20px;
+  --glassreef-shadow-card: 0 2px 10px rgba(7, 30, 43, 0.06), 0 1px 2px rgba(7, 30, 43, 0.04);
+  --glassreef-shadow-float: 0 14px 34px rgba(7, 30, 43, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --glassreef-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --brand-violet-200: var(--glassreef-brand-700, #0f766e);
+  --brand-violet-300: var(--glassreef-brand-700, #0f766e);
+  --brand-violet-500: var(--glassreef-brand-600, #0d9488);
+  --brand-violet-600: var(--glassreef-brand-700, #0f766e);
+  --brand-violet-700: var(--glassreef-brand-900, #115e59);
+  --glassreef-accent: var(--brand-violet-500);
+  --glassreef-accent-strong: var(--brand-violet-600);
+  --glassreef-accent-soft: color-mix(in srgb, var(--brand-violet-500) 13%, transparent);
+  --glassreef-accent-text: var(--brand-violet-600);
+  --glassreef-accent-fg: #ffffff;
+
+  --reef-cyan: #0284c7;
+  --reef-coral: #e11d48;
+  --reef-coral-strong: #be123c;
+  --reef-coral-soft: rgba(225, 29, 72, 0.10);
+  --reef-coral-border: rgba(225, 29, 72, 0.28);
+
+  --status-green-500: #059669;
+  --status-amber-500: #d97706;
+  --status-red-500: #e11d48;
+
+  --muse-radius-sm: 10px;
+  --muse-radius-md: 14px;
+  --muse-radius-lg: 18px;
+  --muse-radius-card: 18px;
+  --muse-radius-xl: 24px;
+}
+
+/* GlassReef Industrial Theme Pack — Legacy Spatial Obsidian/Slate & Porcelain Command Surface */
 
 [data-theme-pack="glassreef-industrial"],
 [data-theme-pack="glassreef-industrial"][data-theme="dark"] {

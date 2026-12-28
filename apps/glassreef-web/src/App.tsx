@@ -1,6 +1,5 @@
 import { useStore } from '@nanostores/react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Cpu } from 'lucide-react';
 import { useEffect } from 'react';
 
 import { Toaster } from '@glassreef/ui/components/ui';
@@ -30,13 +29,22 @@ function GlassReefAppShellRoot() {
 
   if (!bootstrapped) {
     return (
-      <div className="flex h-dvh w-full flex-col items-center justify-center gap-4 bg-[var(--muse-bg)] text-[var(--muse-text-primary)]">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--brand-violet-600)]/20 text-[var(--brand-violet-200)] ring-1 ring-[var(--brand-violet-500)]/40">
-          <Cpu className="h-8 w-8" aria-hidden="true" />
+      <div className="reef-canvas flex h-dvh w-full flex-col items-center justify-center gap-5 text-[var(--muse-text-primary)]">
+        <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl border border-[var(--glassreef-glass-border-strong)] bg-[var(--glassreef-glass-bg)] p-2.5 shadow-[0_0_40px_rgba(45,212,191,0.22)] backdrop-blur-xl">
+          <img
+            src="/icons/glassreef-mark-192.png"
+            alt="GlassReef"
+            className="h-full w-full rounded-2xl object-contain"
+          />
         </div>
-        <p className="font-mono text-xs uppercase tracking-wider text-[var(--muse-text-secondary)]">
-          Initializing GlassReef Command Center…
-        </p>
+        <div className="flex flex-col items-center gap-1.5">
+          <p className="text-sm font-semibold tracking-tight text-[var(--muse-text-primary)]">
+            GlassReef
+          </p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muse-text-muted)]">
+            Initializing Reef Workspace…
+          </p>
+        </div>
       </div>
     );
   }
@@ -46,13 +54,13 @@ function GlassReefAppShellRoot() {
       {activeServer ? (
         <FactoryShellLayout key={`${activeServer.id}:${workspaceGeneration}`} />
       ) : (
-        <div className="flex min-h-dvh flex-col bg-[var(--muse-bg)]">
+        <div className="reef-canvas flex min-h-dvh flex-col">
           <div className="flex-1">
             <OnboardingScreen
               mode="initial"
               appTitle="GlassReef"
               appSubtitle="Sign in to your GlassReef Control Plane or connect a self-hosted GlassReef server."
-              logoUrl="/icons/glassreef-icon-192.png"
+              logoUrl="/icons/glassreef-mark-192.png"
               suggestedServer={resolveLocalSuggestedServer(import.meta.env)}
               showDemoButton={false}
             />

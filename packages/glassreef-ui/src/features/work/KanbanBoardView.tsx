@@ -68,11 +68,31 @@ const DEFAULT_COLUMNS = ['triage', 'todo', 'ready', 'running', 'review', 'blocke
 const STATUS_BADGE_CLASSES: Readonly<Record<string, string>> = {
   triage: 'bg-[var(--muse-pill-solid)] text-[var(--muse-text-secondary)]',
   todo: 'bg-[var(--muse-pill-solid)] text-[var(--muse-text-primary)]',
-  ready: 'bg-[var(--brand-violet-600)]/20 text-[var(--brand-violet-500)]',
-  running: 'bg-[var(--accent-amber-500)]/20 text-[var(--accent-amber-500)]',
-  review: 'bg-sky-500/20 text-sky-400',
-  blocked: 'bg-[var(--status-red-500)]/20 text-[var(--status-red-500)]',
-  done: 'bg-[var(--status-green-500)]/20 text-[var(--status-green-500)]',
+  ready: 'bg-[var(--glassreef-accent-soft)] text-[var(--brand-violet-500)]',
+  running: 'bg-[var(--accent-amber-500)]/18 text-[var(--accent-amber-500)]',
+  review: 'bg-sky-500/18 text-sky-400',
+  blocked: 'bg-[var(--reef-coral-soft,rgba(251,113,133,0.16))] text-[var(--reef-coral,#fb7185)]',
+  done: 'bg-[var(--status-green-500)]/18 text-[var(--status-green-500)]',
+};
+
+const STATUS_LEFT_ACCENT: Readonly<Record<string, string>> = {
+  triage: 'border-l-[var(--muse-text-muted)]/60',
+  todo: 'border-l-[var(--reef-cyan,#38bdf8)]/70',
+  ready: 'border-l-[var(--brand-violet-500)]',
+  running: 'border-l-[var(--accent-amber-500)]',
+  review: 'border-l-sky-400',
+  blocked: 'border-l-[var(--reef-coral,#fb7185)]',
+  done: 'border-l-[var(--status-green-500)]',
+};
+
+const COLUMN_DOT_COLOR: Readonly<Record<string, string>> = {
+  triage: 'bg-[var(--muse-text-muted)]',
+  todo: 'bg-[var(--reef-cyan,#38bdf8)]',
+  ready: 'bg-[var(--brand-violet-500)]',
+  running: 'bg-[var(--accent-amber-500)]',
+  review: 'bg-sky-400',
+  blocked: 'bg-[var(--reef-coral,#fb7185)]',
+  done: 'bg-[var(--status-green-500)]',
 };
 
 interface KanbanCardItemProps {
@@ -108,9 +128,12 @@ function KanbanCardItem({
   const moveTargets = KanbanWorkflow.moveTargets(task.status, columns);
   const isRunningStatus = task.status.toLowerCase() === 'running';
   const isRunning = isRunningStatus || Boolean(task.currentRunId);
+  const statusKey = task.status.toLowerCase();
   const statusClass =
-    STATUS_BADGE_CLASSES[task.status.toLowerCase()] ??
+    STATUS_BADGE_CLASSES[statusKey] ??
     'bg-[var(--muse-pill-solid)] text-[var(--muse-text-secondary)]';
+  const leftAccentClass =
+    STATUS_LEFT_ACCENT[statusKey] ?? 'border-l-[var(--glassreef-glass-border)]';
 
   return (
     <div
@@ -118,9 +141,10 @@ function KanbanCardItem({
       style={style}
       {...(draggable ? { ...attributes, ...listeners } : {})}
       className={cn(
-        'group rounded-[var(--muse-radius-card)] border border-[var(--muse-border)] bg-[var(--muse-card)] p-4 transition-colors',
+        'reef-glass-card group border-l-[3px] p-4 hover:-translate-y-0.5',
+        leftAccentClass,
         draggable && 'cursor-grab active:cursor-grabbing',
-        isDragging && 'z-40 opacity-80 shadow-2xl ring-2 ring-[var(--brand-violet-500)]',
+        isDragging && 'z-40 opacity-85 shadow-2xl ring-2 ring-[var(--brand-violet-500)]',
       )}
     >
       <div className="flex items-start justify-between gap-2">
@@ -245,6 +269,8 @@ function SwimlaneColumn({
   const { setNodeRef, isOver } = useDroppable({ id: column });
   const isLocked = KanbanWorkflow.lockedColumns.has(column.toLowerCase());
 
+  const dotColor = COLUMN_DOT_COLOR[column.toLowerCase()] ?? 'bg-[var(--muse-text-muted)]';
+
   if (collapsed && !isOver) {
     return (
       <button
@@ -254,15 +280,16 @@ function SwimlaneColumn({
         title={`Expand ${column} (${count})`}
         aria-label={`Expand ${column} column (${count} cards)`}
         className={cn(
-          'flex w-11 shrink-0 flex-col items-center gap-2 rounded-[var(--muse-radius-xl)] border border-dashed py-3 px-1 transition-colors cursor-pointer',
-          'border-[var(--muse-border)] bg-[var(--muse-surface)]/60 text-[var(--muse-text-muted)] hover:border-[var(--brand-violet-500)]/50 hover:text-[var(--muse-text-primary)]',
+          'flex w-10 shrink-0 flex-col items-center gap-2.5 rounded-2xl border py-3 px-1 transition-all cursor-pointer backdrop-blur-md',
+          'border-[var(--glassreef-glass-border)] bg-[var(--muse-card)]/35 text-[var(--muse-text-muted)] hover:border-[var(--glassreef-glass-border-strong)] hover:bg-[var(--muse-card)]/65 hover:text-[var(--muse-text-primary)]',
         )}
       >
-        <span className="rounded-full bg-[var(--muse-pill-solid)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">
+        <span className={cn('h-2 w-2 rounded-full', dotColor)} aria-hidden="true" />
+        <span className="rounded-md bg-[var(--muse-pill)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums">
           {count}
         </span>
         <span
-          className="text-[11px] font-semibold uppercase tracking-wider [writing-mode:vertical-rl] rotate-180 select-none"
+          className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] [writing-mode:vertical-rl] rotate-180 select-none opacity-75"
         >
           {column}
         </span>
@@ -274,18 +301,21 @@ function SwimlaneColumn({
     <div
       ref={setNodeRef}
       className={cn(
-        'flex min-w-[196px] flex-1 basis-[200px] flex-col rounded-[var(--muse-radius-xl)] border p-3 transition-colors',
+        'flex min-w-[220px] flex-1 basis-[230px] flex-col rounded-2xl border p-3 backdrop-blur-md transition-all',
         isOver && !isLocked
-          ? 'border-[var(--brand-violet-500)] bg-[var(--brand-violet-600)]/10'
-          : 'border-[var(--muse-border)] bg-[var(--muse-surface)]',
+          ? 'border-[var(--brand-violet-500)] bg-[var(--glassreef-accent-soft)] shadow-[0_0_24px_rgba(45,212,191,0.16)]'
+          : 'border-[var(--glassreef-glass-border)] bg-[var(--muse-surface)]/55',
       )}
     >
-      <div className="mb-3 flex items-center justify-between gap-2 px-1">
-        <span className="truncate text-xs font-semibold uppercase tracking-wider text-[var(--muse-text-secondary)]">
-          {column}
-        </span>
+      <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--glassreef-glass-border)] pb-2.5 px-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className={cn('h-2 w-2 shrink-0 rounded-full', dotColor)} aria-hidden="true" />
+          <span className="truncate font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muse-text-primary)]">
+            {column}
+          </span>
+        </div>
         <div className="flex shrink-0 items-center gap-1">
-          <span className="rounded-full bg-[var(--muse-pill-solid)] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--muse-text-secondary)]">
+          <span className="rounded-lg border border-[var(--glassreef-glass-border)] bg-[var(--muse-pill)]/80 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--muse-text-secondary)]">
             {count}
           </span>
           {onToggleCollapse ? (
@@ -294,14 +324,14 @@ function SwimlaneColumn({
               onClick={onToggleCollapse}
               title={`Collapse ${column} column`}
               aria-label={`Collapse ${column} column`}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--muse-text-muted)] transition-colors hover:bg-[var(--muse-pill-solid)] hover:text-[var(--muse-text-primary)] cursor-pointer"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-[var(--muse-text-muted)] transition-colors hover:bg-[var(--muse-pill)] hover:text-[var(--muse-text-primary)] cursor-pointer"
             >
               <Minimize2 className="h-3 w-3" aria-hidden="true" />
             </button>
           ) : null}
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-2.5">{children}</div>
+      <div className="flex flex-1 flex-col gap-3">{children}</div>
     </div>
   );
 }

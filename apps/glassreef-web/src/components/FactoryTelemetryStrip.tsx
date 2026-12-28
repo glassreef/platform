@@ -50,7 +50,7 @@ export function FactoryTelemetryStrip({
   return (
     <section
       aria-label="Factory telemetry and continuous loop"
-      className="flex flex-col gap-1.5 border-b border-[var(--muse-border)] bg-[var(--muse-surface)]/90 px-3 py-1.5 md:px-4"
+      className="flex flex-col gap-2 border-b border-[var(--glassreef-glass-border)] bg-[var(--muse-surface)]/45 px-3.5 py-2 md:px-5"
     >
       {/* Compact Phone Summary Bar (< md) — preserves >75% viewport height for Kanban */}
       <div className="flex items-center justify-between gap-2 md:hidden">
