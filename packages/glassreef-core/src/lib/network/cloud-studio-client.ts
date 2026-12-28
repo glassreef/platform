@@ -345,6 +345,52 @@ export interface CommonsSyncResponse {
   readonly results: readonly Record<string, unknown>[];
 }
 
+export interface CommonsInstanceHealthResponse {
+  readonly ok: boolean;
+  readonly configured: boolean;
+  readonly base_url: string | null;
+  readonly uri?: string | null;
+  readonly title?: string | null;
+  readonly version?: string | null;
+  readonly registrations?: boolean | null;
+  readonly approval_required?: boolean | null;
+  readonly stats?: {
+    readonly user_count: number;
+    readonly status_count: number;
+    readonly domain_count: number;
+  };
+  readonly observed_at?: string;
+  readonly error?: string | null;
+}
+
+export interface CommonsInternalFlagDto {
+  readonly flag_id: string;
+  readonly target_id: string;
+  readonly reason: string;
+  readonly actor_id: string;
+  readonly actor_type: string;
+  readonly inert_metadata: true;
+  readonly affects_distribution: false;
+  readonly created_at: string;
+}
+
+export interface CommonsOperatorProposalDto {
+  readonly id: string;
+  readonly category: 'domain_block' | 'account_moderation' | 'rate_limit_tuning' | 'config_change' | 'safety_pause' | string;
+  readonly target: string;
+  readonly summary: string;
+  readonly evidence?: string;
+  readonly requested_field?: string;
+  readonly status: 'pending_human_signoff' | 'approved' | 'rejected' | string;
+  readonly proposed_by: string;
+  readonly proposed_actor_type: string;
+  readonly created_at: string;
+  readonly human_approval_id?: string | null;
+  readonly decided_by?: string | null;
+  readonly decided_at?: string | null;
+  readonly decision_note?: string | null;
+}
+
 export interface MatrixDraftDto {
   readonly id: string;
   readonly card_id: string;
@@ -843,6 +889,84 @@ export const cloudStudioClient = {
       '/api/commons/post',
       { method: 'POST', body: payload },
     );
+  },
+
+  getCommonsHealth(server: ServerConnectionTarget): Promise<CommonsInstanceHealthResponse> {
+    return hermesRestClient.requestCloudJson<CommonsInstanceHealthResponse>(
+      server,
+      '/api/commons/health',
+    );
+  },
+
+  listCommonsFlags(
+    server: ServerConnectionTarget,
+  ): Promise<{ ok: boolean; flags: readonly CommonsInternalFlagDto[]; total: number }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      flags: readonly CommonsInternalFlagDto[];
+      total: number;
+    }>(server, '/api/commons/flags');
+  },
+
+  createCommonsFlag(
+    server: ServerConnectionTarget,
+    payload: { target_id: string; reason: string },
+  ): Promise<{ ok: boolean; flag: CommonsInternalFlagDto }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; flag: CommonsInternalFlagDto }>(
+      server,
+      '/api/commons/flags',
+      { method: 'POST', body: payload },
+    );
+  },
+
+  listCommonsProposals(
+    server: ServerConnectionTarget,
+    status?: string,
+  ): Promise<{ ok: boolean; proposals: readonly CommonsOperatorProposalDto[]; total: number }> {
+    const q = status ? `?status=${encodeURIComponent(status)}` : '';
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      proposals: readonly CommonsOperatorProposalDto[];
+      total: number;
+    }>(server, `/api/commons/proposals${q}`);
+  },
+
+  createCommonsProposal(
+    server: ServerConnectionTarget,
+    payload: { category: string; target: string; summary: string; evidence?: string },
+  ): Promise<{ ok: boolean; proposal: CommonsOperatorProposalDto }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      proposal: CommonsOperatorProposalDto;
+    }>(server, '/api/commons/proposals', { method: 'POST', body: payload });
+  },
+
+  approveCommonsProposal(
+    server: ServerConnectionTarget,
+    proposalId: string,
+    payload: { note?: string } = {},
+  ): Promise<{ ok: boolean; proposal: CommonsOperatorProposalDto }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      proposal: CommonsOperatorProposalDto;
+    }>(server, `/api/commons/proposals/${encodeURIComponent(proposalId)}/approve`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+
+  rejectCommonsProposal(
+    server: ServerConnectionTarget,
+    proposalId: string,
+    payload: { note?: string } = {},
+  ): Promise<{ ok: boolean; proposal: CommonsOperatorProposalDto }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      proposal: CommonsOperatorProposalDto;
+    }>(server, `/api/commons/proposals/${encodeURIComponent(proposalId)}/reject`, {
+      method: 'POST',
+      body: payload,
+    });
   },
 
   getMatrixStatus(server: ServerConnectionTarget): Promise<MatrixStatusResponse> {

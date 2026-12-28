@@ -22,6 +22,7 @@ import {
   sendDmzMessageAction,
   syncDmzChannelAction,
 } from '@glassreef/core/store';
+import { CommonsOperatorOpsSection } from './CommonsOperatorOpsSection';
 
 interface DmzChannelPanelProps {
   readonly channelId: string;
@@ -395,6 +396,10 @@ export function DmzChannelPanel({
           </Button>
         </div>
       </form>
+
+      {channelId === 'commons' ? (
+        <CommonsOperatorOpsSection onNotice={onNotice} onError={onError} />
+      ) : null}
     </div>
   );
 }

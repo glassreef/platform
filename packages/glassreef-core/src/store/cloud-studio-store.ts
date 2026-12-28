@@ -15,6 +15,9 @@ import {
   type CloudSandboxJobDto,
   type CloudSkillDto,
   type CommonsDraftDto,
+  type CommonsInstanceHealthResponse,
+  type CommonsInternalFlagDto,
+  type CommonsOperatorProposalDto,
   type CommonsStatusResponse,
   type CommonsSyncResponse,
   type DmzChannelStatusResponse,
@@ -357,7 +360,68 @@ export async function sendDmzMessageAction(
   return cloudStudioClient.sendDmzMessage(requireLiveServer(), channelId, payload);
 }
 
+export async function fetchCommonsHealth(): Promise<CommonsInstanceHealthResponse> {
+  return cloudStudioClient.getCommonsHealth(requireLiveServer());
+}
+
+export async function fetchCommonsFlags(): Promise<readonly CommonsInternalFlagDto[]> {
+  const res = await cloudStudioClient.listCommonsFlags(requireLiveServer());
+  return res.flags ?? [];
+}
+
+export async function createCommonsFlagAction(payload: {
+  target_id: string;
+  reason: string;
+}): Promise<CommonsInternalFlagDto> {
+  const res = await cloudStudioClient.createCommonsFlag(requireLiveServer(), payload);
+  return res.flag;
+}
+
+export async function fetchCommonsProposals(
+  status?: string,
+): Promise<readonly CommonsOperatorProposalDto[]> {
+  const res = await cloudStudioClient.listCommonsProposals(requireLiveServer(), status);
+  return res.proposals ?? [];
+}
+
+export async function createCommonsProposalAction(payload: {
+  category: string;
+  target: string;
+  summary: string;
+  evidence?: string;
+}): Promise<CommonsOperatorProposalDto> {
+  const res = await cloudStudioClient.createCommonsProposal(requireLiveServer(), payload);
+  return res.proposal;
+}
+
+export async function approveCommonsProposalAction(
+  proposalId: string,
+  note?: string,
+): Promise<CommonsOperatorProposalDto> {
+  const res = await cloudStudioClient.approveCommonsProposal(
+    requireLiveServer(),
+    proposalId,
+    note ? { note } : {},
+  );
+  return res.proposal;
+}
+
+export async function rejectCommonsProposalAction(
+  proposalId: string,
+  note?: string,
+): Promise<CommonsOperatorProposalDto> {
+  const res = await cloudStudioClient.rejectCommonsProposal(
+    requireLiveServer(),
+    proposalId,
+    note ? { note } : {},
+  );
+  return res.proposal;
+}
+
 export type {
+  CommonsInstanceHealthResponse,
+  CommonsInternalFlagDto,
+  CommonsOperatorProposalDto,
   DmzChannelStatusResponse,
   DmzChannelSummaryDto,
   DmzDraftDto,
