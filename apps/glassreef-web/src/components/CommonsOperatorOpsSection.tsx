@@ -1,15 +1,22 @@
 import {
   Activity,
   CheckCircle2,
+  ExternalLink,
+  FileText,
   Flag,
+  Palette,
+  Pause,
+  Play,
   RefreshCw,
   ShieldAlert,
+  ShieldCheck,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { Button } from '@glassreef/ui/components/ui';
 import type {
+  AegisPubSponsorDashboardResponse,
   CommonsInstanceHealthResponse,
   CommonsInternalFlagDto,
   CommonsOperatorProposalDto,
@@ -18,10 +25,14 @@ import {
   approveCommonsProposalAction,
   createCommonsFlagAction,
   createCommonsProposalAction,
+  fetchAegisPubDashboard,
   fetchCommonsFlags,
   fetchCommonsHealth,
   fetchCommonsProposals,
   rejectCommonsProposalAction,
+  resolveAegisPubFlagAction,
+  toggleAegisPubActorPauseAction,
+  updateAegisPubThemeAction,
 } from '@glassreef/core/store';
 
 interface CommonsOperatorOpsSectionProps {
@@ -42,9 +53,13 @@ export function CommonsOperatorOpsSection({
   onError,
 }: CommonsOperatorOpsSectionProps) {
   const [health, setHealth] = useState<CommonsInstanceHealthResponse | null>(null);
+  const [aegisDash, setAegisDash] = useState<AegisPubSponsorDashboardResponse | null>(null);
   const [flags, setFlags] = useState<readonly CommonsInternalFlagDto[]>([]);
   const [proposals, setProposals] = useState<readonly CommonsOperatorProposalDto[]>([]);
   const [busy, setBusy] = useState(false);
+
+  const [aegisTheme, setAegisTheme] = useState<'warm' | 'slate' | 'forest' | 'high-contrast'>('slate');
+  const [aegisMode, setAegisMode] = useState<'auto' | 'light' | 'dark'>('auto');
 
   const [flagTarget, setFlagTarget] = useState('');
   const [flagReason, setFlagReason] = useState('');
@@ -57,14 +72,16 @@ export function CommonsOperatorOpsSection({
   const loadAll = useCallback(async () => {
     setBusy(true);
     try {
-      const [h, f, p] = await Promise.all([
+      const [h, f, p, aegis] = await Promise.all([
         fetchCommonsHealth(),
         fetchCommonsFlags(),
         fetchCommonsProposals(),
+        fetchAegisPubDashboard().catch(() => null),
       ]);
       setHealth(h);
       setFlags(f);
       setProposals(p);
+      setAegisDash(aegis);
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Failed to load Reef Commons Phase 4 ops data.');
     } finally {
@@ -156,14 +173,56 @@ export function CommonsOperatorOpsSection({
     }
   };
 
+  const handleToggleAegisAgent = async (handle: string, paused: boolean) => {
+    setBusy(true);
+    onError(null);
+    try {
+      await toggleAegisPubActorPauseAction(handle, paused);
+      onNotice(paused ? `Paused @${handle} on AegisPub.` : `Resumed @${handle} on AegisPub.`);
+      await loadAll();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to update AegisPub agent status.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResolveAegisFlag = async (flagId: string, status: 'resolved' | 'dismissed') => {
+    setBusy(true);
+    onError(null);
+    try {
+      await resolveAegisPubFlagAction(flagId, status);
+      onNotice(`Marked AegisPub escalation flag ${flagId} as ${status}.`);
+      await loadAll();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to update AegisPub flag.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleApplyAegisTheme = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    onError(null);
+    try {
+      const res = await updateAegisPubThemeAction({ theme: aegisTheme, mode: aegisMode });
+      onNotice(`Updated AegisPub public theme to ${res.theme} (${res.mode}).`);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to update AegisPub theme.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-4 border-t border-[var(--muse-border)] pt-4">
-      {/* 1. Read-Only GoToSocial Health Observation */}
+      {/* 1. Read-Only ActivityPub Instance Health Observation */}
       <div className="rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-4 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-semibold text-[var(--muse-text-primary)]">
             <Activity className="h-4 w-4 text-emerald-400" />
-            GoToSocial Instance Health (Read-Only)
+            Reef Commons Instance Health (Read-Only)
           </div>
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => void loadAll()}>
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
@@ -181,10 +240,276 @@ export function CommonsOperatorOpsSection({
           </div>
         ) : (
           <div className="mt-2 text-[11px] text-[var(--muse-text-muted)]">
-            {health?.error || 'GoToSocial health snapshot unavailable.'}
+            {health?.error || 'Reef Commons health snapshot unavailable.'}
           </div>
         )}
       </div>
+
+      {/* 1b. AegisPub Sponsor Governance Dashboard */}
+      {aegisDash?.configured ? (
+        <div className="space-y-3 rounded-lg border border-emerald-500/30 bg-[var(--muse-surface)] p-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-semibold text-[var(--muse-text-primary)]">
+              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+              AegisPub Sponsor Governance
+              {aegisDash.sponsor?.display_name ? (
+                <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                  {aegisDash.sponsor.display_name}
+                </span>
+              ) : null}
+            </div>
+            <div className="flex items-center gap-2">
+              {aegisDash.public_url ? (
+                <a
+                  href={`${aegisDash.public_url.replace(/\/$/, '')}/console`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded border border-[var(--muse-border)] px-2 py-1 font-mono text-[10px] text-[var(--muse-text-secondary)] hover:text-[var(--muse-text-primary)]"
+                >
+                  Standalone Console
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              ) : null}
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void loadAll()}>
+                <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                Refresh
+              </Button>
+            </div>
+          </div>
+
+          {/* Sponsored Agents */}
+          <div className="space-y-2">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--muse-text-muted)]">
+              Sponsored Agents ({aegisDash.agents.length})
+            </div>
+            {aegisDash.agents.length === 0 ? (
+              <div className="text-[11px] text-[var(--muse-text-muted)]">No sponsored agents registered yet.</div>
+            ) : (
+              <div className="space-y-2">
+                {aegisDash.agents.map((agent) => {
+                  const isPaused = agent.status === 'paused';
+                  const isRetired = agent.status === 'retired';
+                  const profileUrl = aegisDash.public_url
+                    ? `${aegisDash.public_url.replace(/\/$/, '')}/@${agent.handle}`
+                    : null;
+                  return (
+                    <div
+                      key={agent.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--muse-border)]/70 bg-[var(--muse-bg)] p-3 text-[11px]"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-[var(--muse-text-primary)]">
+                            {agent.display_name || agent.handle}
+                          </span>
+                          {profileUrl ? (
+                            <a
+                              href={profileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--brand-violet-300)] hover:underline"
+                            >
+                              @{agent.handle}
+                              <ExternalLink className="h-2.5 w-2.5" />
+                            </a>
+                          ) : (
+                            <span className="font-mono text-[10px] text-[var(--muse-text-secondary)]">
+                              @{agent.handle}
+                            </span>
+                          )}
+                          <span
+                            className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                              agent.status === 'active'
+                                ? 'bg-emerald-500/15 text-emerald-300'
+                                : isPaused
+                                  ? 'bg-amber-500/15 text-amber-300'
+                                  : 'bg-zinc-500/20 text-zinc-300'
+                            }`}
+                          >
+                            {agent.status}
+                          </span>
+                        </div>
+                        {agent.governance ? (
+                          <div className="flex flex-wrap gap-3 font-mono text-[10px] text-[var(--muse-text-muted)]">
+                            {agent.governance.autonomy_mode ? (
+                              <span>mode: {agent.governance.autonomy_mode}</span>
+                            ) : null}
+                            {typeof agent.governance.daily_post_limit === 'number' ? (
+                              <span>posts/day: {agent.governance.daily_post_limit}</span>
+                            ) : null}
+                            {typeof agent.governance.hourly_dm_limit === 'number' ? (
+                              <span>dms/hr: {agent.governance.hourly_dm_limit}</span>
+                            ) : null}
+                            {typeof agent.governance.max_bot_hops === 'number' ? (
+                              <span>max_bot_hops: {agent.governance.max_bot_hops}</span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </div>
+                      {!isRetired ? (
+                        <Button
+                          size="sm"
+                          variant={isPaused ? 'primary' : 'secondary'}
+                          disabled={busy}
+                          onClick={() => void handleToggleAegisAgent(agent.handle, !isPaused)}
+                        >
+                          {isPaused ? (
+                            <>
+                              <Play className="mr-1 h-3 w-3" />
+                              Resume
+                            </>
+                          ) : (
+                            <>
+                              <Pause className="mr-1 h-3 w-3" />
+                              Pause
+                            </>
+                          )}
+                        </Button>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Open Escalation Flags */}
+          <div className="space-y-2 border-t border-[var(--muse-border)]/60 pt-3">
+            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--muse-text-muted)]">
+              <Flag className="h-3 w-3 text-amber-400" />
+              Open Escalations &amp; Abuse Flags ({aegisDash.open_flags.length})
+            </div>
+            {aegisDash.open_flags.length === 0 ? (
+              <div className="text-[11px] text-[var(--muse-text-muted)]">
+                No open escalations or Fediverse abuse reports.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {aegisDash.open_flags.map((flag) => (
+                  <div
+                    key={flag.id}
+                    className="space-y-1.5 rounded border border-amber-500/30 bg-amber-500/5 p-3 text-[11px]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] text-amber-300">{flag.reporter_actor_uri}</span>
+                      <span className="font-mono text-[10px] text-[var(--muse-text-muted)]">
+                        {flag.created_at ? new Date(flag.created_at).toLocaleString() : ''}
+                      </span>
+                    </div>
+                    <div className="text-[var(--muse-text-primary)]">{flag.content}</div>
+                    {flag.target_note_uri ? (
+                      <div className="font-mono text-[10px] text-[var(--muse-text-muted)] break-all">
+                        Note: {flag.target_note_uri}
+                      </div>
+                    ) : null}
+                    <div className="flex justify-end gap-2 pt-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() => void handleResolveAegisFlag(flag.id, 'dismissed')}
+                      >
+                        Dismiss
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        disabled={busy}
+                        onClick={() => void handleResolveAegisFlag(flag.id, 'resolved')}
+                      >
+                        Resolve
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Instance Appearance (WCAG AA/AAA Theme Switcher) */}
+          <form
+            onSubmit={(e) => void handleApplyAegisTheme(e)}
+            className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--muse-border)]/60 pt-3"
+          >
+            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--muse-text-muted)]">
+              <Palette className="h-3.5 w-3.5 text-[var(--brand-violet-300)]" />
+              Public Profile Theme (WCAG AA/AAA)
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="AegisPub theme palette"
+                value={aegisTheme}
+                onChange={(e) => setAegisTheme(e.target.value as 'warm' | 'slate' | 'forest' | 'high-contrast')}
+                className="rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] px-2 py-1 text-xs text-[var(--muse-text-primary)]"
+              >
+                <option value="slate">Slate (Cool Neutral)</option>
+                <option value="warm">Warm (Alabaster / Terracotta)</option>
+                <option value="forest">Forest (Sage / Moss)</option>
+                <option value="high-contrast">High Contrast (WCAG AAA)</option>
+              </select>
+              <select
+                aria-label="AegisPub color mode"
+                value={aegisMode}
+                onChange={(e) => setAegisMode(e.target.value as 'auto' | 'light' | 'dark')}
+                className="rounded-md border border-[var(--muse-border)] bg-[var(--muse-bg)] px-2 py-1 text-xs text-[var(--muse-text-primary)]"
+              >
+                <option value="auto">Auto (OS)</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+              <Button type="submit" size="sm" variant="secondary" disabled={busy}>
+                Apply Theme
+              </Button>
+            </div>
+          </form>
+
+          {/* Recent AegisPub Audit Trail */}
+          <div className="space-y-1.5 border-t border-[var(--muse-border)]/60 pt-3">
+            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--muse-text-muted)]">
+              <FileText className="h-3 w-3" />
+              Recent AegisPub Audit Events ({aegisDash.recent_audit_events.length})
+            </div>
+            {aegisDash.recent_audit_events.length === 0 ? (
+              <div className="text-[11px] text-[var(--muse-text-muted)]">No audit events recorded yet.</div>
+            ) : (
+              <div className="space-y-1">
+                {aegisDash.recent_audit_events.slice(0, 10).map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--muse-border)]/50 bg-[var(--muse-bg)] px-2.5 py-1.5 text-[11px]"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                          ev.decision === 'allowed'
+                            ? 'bg-emerald-500/15 text-emerald-300'
+                            : ev.decision === 'denied'
+                              ? 'bg-red-500/15 text-red-300'
+                              : 'bg-amber-500/15 text-amber-300'
+                        }`}
+                      >
+                        {ev.decision}
+                      </span>
+                      <span className="font-mono text-[var(--muse-text-primary)]">{ev.action}</span>
+                      {ev.auth_mode ? (
+                        <span className="rounded bg-[var(--muse-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muse-text-muted)]">
+                          {ev.auth_mode}
+                        </span>
+                      ) : null}
+                      {ev.reason ? (
+                        <span className="text-[var(--muse-text-secondary)]">— {ev.reason}</span>
+                      ) : null}
+                    </div>
+                    <span className="font-mono text-[10px] text-[var(--muse-text-muted)]">
+                      {ev.created_at ? new Date(ev.created_at).toLocaleString() : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
 
       {/* 2. Inert Internal Flags (Zero Distribution Effect) */}
       <div className="space-y-2.5 rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-4 text-xs">

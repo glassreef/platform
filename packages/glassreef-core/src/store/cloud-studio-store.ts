@@ -5,6 +5,10 @@
 
 import {
   cloudStudioClient,
+  type AegisPubAgentDto,
+  type AegisPubAuditEventDto,
+  type AegisPubFlagDto,
+  type AegisPubSponsorDashboardResponse,
   type AuditEventsResponse,
   type AuditExportResponse,
   type BlueprintBootstrapResponse,
@@ -417,6 +421,38 @@ export async function rejectCommonsProposalAction(
   );
   return res.proposal;
 }
+
+export async function fetchAegisPubDashboard(): Promise<AegisPubSponsorDashboardResponse> {
+  return cloudStudioClient.getAegisPubDashboard(requireLiveServer());
+}
+
+export async function toggleAegisPubActorPauseAction(
+  handle: string,
+  paused: boolean,
+): Promise<{ ok: boolean; handle: string; status: string }> {
+  return cloudStudioClient.toggleAegisPubActorPause(requireLiveServer(), handle, paused);
+}
+
+export async function resolveAegisPubFlagAction(
+  flagId: string,
+  status: 'resolved' | 'dismissed',
+): Promise<{ ok: boolean; id: string; status: string }> {
+  return cloudStudioClient.resolveAegisPubFlag(requireLiveServer(), flagId, status);
+}
+
+export async function updateAegisPubThemeAction(payload: {
+  theme: 'warm' | 'slate' | 'forest' | 'high-contrast';
+  mode: 'auto' | 'light' | 'dark';
+}): Promise<{ ok: boolean; theme: string; mode: string }> {
+  return cloudStudioClient.updateAegisPubTheme(requireLiveServer(), payload);
+}
+
+export type {
+  AegisPubAgentDto,
+  AegisPubAuditEventDto,
+  AegisPubFlagDto,
+  AegisPubSponsorDashboardResponse,
+};
 
 export type {
   CommonsInstanceHealthResponse,

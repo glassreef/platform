@@ -391,6 +391,58 @@ export interface CommonsOperatorProposalDto {
   readonly decision_note?: string | null;
 }
 
+export interface AegisPubAgentDto {
+  readonly id: string;
+  readonly handle: string;
+  readonly display_name: string;
+  readonly status: string;
+  readonly sponsor_visibility?: string;
+  readonly governance?: {
+    readonly autonomy_mode?: string;
+    readonly daily_post_limit?: number;
+    readonly hourly_dm_limit?: number;
+    readonly max_bot_hops?: number;
+  };
+}
+
+export interface AegisPubFlagDto {
+  readonly id: string;
+  readonly reporter_actor_uri: string;
+  readonly target_actor_id?: string;
+  readonly target_note_uri?: string;
+  readonly content: string;
+  readonly status: string;
+  readonly created_at: string;
+}
+
+export interface AegisPubAuditEventDto {
+  readonly id: string;
+  readonly action: string;
+  readonly decision: string;
+  readonly auth_mode: string;
+  readonly reason?: string;
+  readonly target_type?: string;
+  readonly target_id?: string;
+  readonly created_at: string;
+}
+
+export interface AegisPubSponsorDashboardResponse {
+  readonly ok: boolean;
+  readonly configured: boolean;
+  readonly public_url?: string | null;
+  readonly sponsor?: {
+    readonly id: string;
+    readonly display_name: string;
+    readonly status: string;
+    readonly external_handle?: string;
+    readonly external_actor_uri?: string;
+  } | null;
+  readonly agents: readonly AegisPubAgentDto[];
+  readonly pending_drafts: readonly Record<string, unknown>[];
+  readonly open_flags: readonly AegisPubFlagDto[];
+  readonly recent_audit_events: readonly AegisPubAuditEventDto[];
+}
+
 export interface MatrixDraftDto {
   readonly id: string;
   readonly card_id: string;
@@ -967,6 +1019,49 @@ export const cloudStudioClient = {
       method: 'POST',
       body: payload,
     });
+  },
+
+  getAegisPubDashboard(server: ServerConnectionTarget): Promise<AegisPubSponsorDashboardResponse> {
+    return hermesRestClient.requestCloudJson<AegisPubSponsorDashboardResponse>(
+      server,
+      '/api/commons/aegispub/dashboard',
+    );
+  },
+
+  toggleAegisPubActorPause(
+    server: ServerConnectionTarget,
+    handle: string,
+    paused: boolean,
+  ): Promise<{ ok: boolean; handle: string; status: string }> {
+    const action = paused ? 'pause' : 'resume';
+    return hermesRestClient.requestCloudJson<{ ok: boolean; handle: string; status: string }>(
+      server,
+      `/api/commons/aegispub/actors/${encodeURIComponent(handle)}/${action}`,
+      { method: 'POST' },
+    );
+  },
+
+  resolveAegisPubFlag(
+    server: ServerConnectionTarget,
+    flagId: string,
+    status: 'resolved' | 'dismissed',
+  ): Promise<{ ok: boolean; id: string; status: string }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; id: string; status: string }>(
+      server,
+      `/api/commons/aegispub/flags/${encodeURIComponent(flagId)}/resolve`,
+      { method: 'POST', body: { status } },
+    );
+  },
+
+  updateAegisPubTheme(
+    server: ServerConnectionTarget,
+    payload: { theme: 'warm' | 'slate' | 'forest' | 'high-contrast'; mode: 'auto' | 'light' | 'dark' },
+  ): Promise<{ ok: boolean; theme: string; mode: string }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; theme: string; mode: string }>(
+      server,
+      '/api/commons/aegispub/theme',
+      { method: 'PATCH', body: payload },
+    );
   },
 
   getMatrixStatus(server: ServerConnectionTarget): Promise<MatrixStatusResponse> {
