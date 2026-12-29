@@ -430,6 +430,11 @@ export interface AegisPubSponsorDashboardResponse {
   readonly ok: boolean;
   readonly configured: boolean;
   readonly public_url?: string | null;
+  readonly theme?: {
+    readonly preset?: string;
+    readonly mode?: string;
+    readonly accent?: string;
+  } | null;
   readonly sponsor?: {
     readonly id: string;
     readonly display_name: string;

@@ -82,6 +82,12 @@ export function CommonsOperatorOpsSection({
       setFlags(f);
       setProposals(p);
       setAegisDash(aegis);
+      if (aegis?.theme?.preset && (aegis.theme.preset === 'warm' || aegis.theme.preset === 'slate' || aegis.theme.preset === 'forest' || aegis.theme.preset === 'high-contrast')) {
+        setAegisTheme(aegis.theme.preset);
+      }
+      if (aegis?.theme?.mode && (aegis.theme.mode === 'auto' || aegis.theme.mode === 'light' || aegis.theme.mode === 'dark')) {
+        setAegisMode(aegis.theme.mode);
+      }
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Failed to load Reef Commons Phase 4 ops data.');
     } finally {
