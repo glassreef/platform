@@ -24,9 +24,14 @@ import {
   type CommonsOperatorProposalDto,
   type CommonsStatusResponse,
   type CommonsSyncResponse,
+  type DmzActivityItemDto,
+  type DmzApprovalsResponse,
   type DmzChannelStatusResponse,
   type DmzChannelSummaryDto,
+  type DmzContactDto,
+  type DmzContactHandleDto,
   type DmzDraftDto,
+  type DmzIdentityDto,
   type DmzSyncResponse,
   type MatrixDraftDto,
   type MatrixStatusResponse,
@@ -447,6 +452,83 @@ export async function updateAegisPubThemeAction(payload: {
   return cloudStudioClient.updateAegisPubTheme(requireLiveServer(), payload);
 }
 
+export async function fetchDmzApprovals(
+  params: { channel_id?: string; profile?: string; kind?: string } = {},
+): Promise<DmzApprovalsResponse> {
+  return cloudStudioClient.listDmzApprovals(requireLiveServer(), params);
+}
+
+export async function composeDmzDraftAction(
+  channelId: string,
+  payload: {
+    target_handle: string;
+    text: string;
+    profile?: string;
+    room_id?: string;
+    visibility?: string;
+    use_agent_draft?: boolean;
+  },
+): Promise<{ ok: boolean; draft: DmzDraftDto }> {
+  return cloudStudioClient.composeDmzDraft(requireLiveServer(), channelId, payload);
+}
+
+export async function muteDmzDraftSenderAction(
+  channelId: string,
+  draftId: string,
+): Promise<{ ok: boolean; draft: DmzDraftDto; contact?: DmzContactDto | null }> {
+  return cloudStudioClient.muteDmzDraftSender(requireLiveServer(), channelId, draftId);
+}
+
+export async function fetchDmzActivity(
+  params: { channel_id?: string; profile?: string; contact_id?: string; limit?: number } = {},
+): Promise<readonly DmzActivityItemDto[]> {
+  const res = await cloudStudioClient.listDmzActivity(requireLiveServer(), params);
+  return res.items;
+}
+
+export async function fetchDmzContacts(
+  params: { q?: string; channel_id?: string } = {},
+): Promise<readonly DmzContactDto[]> {
+  const res = await cloudStudioClient.listDmzContacts(requireLiveServer(), params);
+  return res.contacts;
+}
+
+export async function updateDmzContactAction(
+  contactId: string,
+  payload: { is_trusted?: boolean; is_muted?: boolean; note?: string; display_name?: string },
+): Promise<DmzContactDto> {
+  const res = await cloudStudioClient.updateDmzContact(requireLiveServer(), contactId, payload);
+  return res.contact;
+}
+
+export async function mergeDmzContactsAction(
+  targetId: string,
+  sourceContactId: string,
+): Promise<DmzContactDto> {
+  const res = await cloudStudioClient.mergeDmzContacts(requireLiveServer(), targetId, sourceContactId);
+  return res.contact;
+}
+
+export async function unlinkDmzContactHandleAction(
+  contactId: string,
+  handleId: string,
+): Promise<{ ok: boolean; contact: DmzContactDto; new_contact: DmzContactDto }> {
+  return cloudStudioClient.unlinkDmzContactHandle(requireLiveServer(), contactId, handleId);
+}
+
+export async function fetchDmzIdentities(): Promise<readonly DmzIdentityDto[]> {
+  const res = await cloudStudioClient.listDmzIdentities(requireLiveServer());
+  return res.identities;
+}
+
+export async function updateDmzIdentityAction(
+  profile: string,
+  payload: { public_persona?: string; public_bio?: string; enabled?: boolean },
+): Promise<DmzIdentityDto> {
+  const res = await cloudStudioClient.updateDmzIdentity(requireLiveServer(), profile, payload);
+  return res.identity;
+}
+
 export type {
   AegisPubAgentDto,
   AegisPubAuditEventDto,
@@ -458,9 +540,14 @@ export type {
   CommonsInstanceHealthResponse,
   CommonsInternalFlagDto,
   CommonsOperatorProposalDto,
+  DmzActivityItemDto,
+  DmzApprovalsResponse,
   DmzChannelStatusResponse,
   DmzChannelSummaryDto,
+  DmzContactDto,
+  DmzContactHandleDto,
   DmzDraftDto,
+  DmzIdentityDto,
   DmzSyncResponse,
   FederationPeerAgentDto,
   FederationPeerAgentsResponse,

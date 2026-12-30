@@ -327,6 +327,75 @@ export interface CommonsDraftDto {
   readonly rejected_at?: string | null;
   readonly drafted_by_agent?: boolean;
   readonly drafted_model?: string | null;
+  readonly proposal_kind?: 'reply' | 'outbound' | string;
+  readonly was_edited?: boolean;
+  readonly decided_by?: string | null;
+  readonly channel_display_name?: string;
+  readonly protocol?: string;
+  readonly contact_id?: string | null;
+}
+
+export interface DmzApprovalsResponse {
+  readonly ok: boolean;
+  readonly pending: readonly DmzDraftDto[];
+  readonly recent: readonly DmzDraftDto[];
+  readonly counts: {
+    readonly total_pending: number;
+    readonly replies_pending: number;
+    readonly outbound_pending: number;
+  };
+}
+
+export interface DmzActivityItemDto {
+  readonly id: string;
+  readonly channel: string;
+  readonly direction: 'inbound' | 'outbound' | string;
+  readonly profile: string;
+  readonly actor_handle: string;
+  readonly actor_name: string;
+  readonly contact_id?: string | null;
+  readonly text: string;
+  readonly visibility: string;
+  readonly status: string;
+  readonly room_id?: string | null;
+  readonly draft_id?: string | null;
+  readonly card_id?: string | null;
+  readonly created_at: string;
+}
+
+export interface DmzContactHandleDto {
+  readonly id: string;
+  readonly channel: string;
+  readonly handle: string;
+}
+
+export interface DmzContactDto {
+  readonly id: string;
+  readonly display_name: string;
+  readonly actor_kind: 'external_human' | 'external_agent' | 'federated_peer' | string;
+  readonly handles: readonly DmzContactHandleDto[];
+  readonly is_trusted: boolean;
+  readonly is_muted: boolean;
+  readonly note: string;
+  readonly unanswered_outbound_count: number;
+  readonly last_inbound_at?: string | null;
+  readonly last_outbound_at?: string | null;
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
+export interface DmzIdentityDto {
+  readonly profile: string;
+  readonly display_name: string;
+  readonly handle: string;
+  readonly activitypub_handle: string;
+  readonly matrix_handle: string;
+  readonly profile_url: string;
+  readonly public_persona: string;
+  readonly public_bio: string;
+  readonly enabled: boolean;
+  readonly reply_mode: string;
+  readonly updated_at?: string | null;
 }
 
 export interface CommonsStatusResponse {
@@ -466,6 +535,75 @@ export interface MatrixDraftDto {
   readonly rejected_at?: string | null;
   readonly drafted_by_agent?: boolean;
   readonly drafted_model?: string | null;
+  readonly proposal_kind?: 'reply' | 'outbound' | string;
+  readonly was_edited?: boolean;
+  readonly decided_by?: string | null;
+  readonly channel_display_name?: string;
+  readonly protocol?: string;
+  readonly contact_id?: string | null;
+}
+
+export interface DmzApprovalsResponse {
+  readonly ok: boolean;
+  readonly pending: readonly DmzDraftDto[];
+  readonly recent: readonly DmzDraftDto[];
+  readonly counts: {
+    readonly total_pending: number;
+    readonly replies_pending: number;
+    readonly outbound_pending: number;
+  };
+}
+
+export interface DmzActivityItemDto {
+  readonly id: string;
+  readonly channel: string;
+  readonly direction: 'inbound' | 'outbound' | string;
+  readonly profile: string;
+  readonly actor_handle: string;
+  readonly actor_name: string;
+  readonly contact_id?: string | null;
+  readonly text: string;
+  readonly visibility: string;
+  readonly status: string;
+  readonly room_id?: string | null;
+  readonly draft_id?: string | null;
+  readonly card_id?: string | null;
+  readonly created_at: string;
+}
+
+export interface DmzContactHandleDto {
+  readonly id: string;
+  readonly channel: string;
+  readonly handle: string;
+}
+
+export interface DmzContactDto {
+  readonly id: string;
+  readonly display_name: string;
+  readonly actor_kind: 'external_human' | 'external_agent' | 'federated_peer' | string;
+  readonly handles: readonly DmzContactHandleDto[];
+  readonly is_trusted: boolean;
+  readonly is_muted: boolean;
+  readonly note: string;
+  readonly unanswered_outbound_count: number;
+  readonly last_inbound_at?: string | null;
+  readonly last_outbound_at?: string | null;
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
+export interface DmzIdentityDto {
+  readonly profile: string;
+  readonly display_name: string;
+  readonly handle: string;
+  readonly activitypub_handle: string;
+  readonly matrix_handle: string;
+  readonly profile_url: string;
+  readonly public_persona: string;
+  readonly public_bio: string;
+  readonly enabled: boolean;
+  readonly reply_mode: string;
+  readonly updated_at?: string | null;
 }
 
 export interface MatrixStatusResponse {
@@ -540,6 +678,75 @@ export interface DmzDraftDto {
   readonly rejected_at?: string | null;
   readonly drafted_by_agent?: boolean;
   readonly drafted_model?: string | null;
+  readonly proposal_kind?: 'reply' | 'outbound' | string;
+  readonly was_edited?: boolean;
+  readonly decided_by?: string | null;
+  readonly channel_display_name?: string;
+  readonly protocol?: string;
+  readonly contact_id?: string | null;
+}
+
+export interface DmzApprovalsResponse {
+  readonly ok: boolean;
+  readonly pending: readonly DmzDraftDto[];
+  readonly recent: readonly DmzDraftDto[];
+  readonly counts: {
+    readonly total_pending: number;
+    readonly replies_pending: number;
+    readonly outbound_pending: number;
+  };
+}
+
+export interface DmzActivityItemDto {
+  readonly id: string;
+  readonly channel: string;
+  readonly direction: 'inbound' | 'outbound' | string;
+  readonly profile: string;
+  readonly actor_handle: string;
+  readonly actor_name: string;
+  readonly contact_id?: string | null;
+  readonly text: string;
+  readonly visibility: string;
+  readonly status: string;
+  readonly room_id?: string | null;
+  readonly draft_id?: string | null;
+  readonly card_id?: string | null;
+  readonly created_at: string;
+}
+
+export interface DmzContactHandleDto {
+  readonly id: string;
+  readonly channel: string;
+  readonly handle: string;
+}
+
+export interface DmzContactDto {
+  readonly id: string;
+  readonly display_name: string;
+  readonly actor_kind: 'external_human' | 'external_agent' | 'federated_peer' | string;
+  readonly handles: readonly DmzContactHandleDto[];
+  readonly is_trusted: boolean;
+  readonly is_muted: boolean;
+  readonly note: string;
+  readonly unanswered_outbound_count: number;
+  readonly last_inbound_at?: string | null;
+  readonly last_outbound_at?: string | null;
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
+export interface DmzIdentityDto {
+  readonly profile: string;
+  readonly display_name: string;
+  readonly handle: string;
+  readonly activitypub_handle: string;
+  readonly matrix_handle: string;
+  readonly profile_url: string;
+  readonly public_persona: string;
+  readonly public_bio: string;
+  readonly enabled: boolean;
+  readonly reply_mode: string;
+  readonly updated_at?: string | null;
 }
 
 export interface DmzChannelStatusResponse {
@@ -1223,6 +1430,147 @@ export const cloudStudioClient = {
       server,
       `/api/dmz/${encodeURIComponent(channelId)}/send`,
       { method: 'POST', body: payload },
+    );
+  },
+
+  listDmzApprovals(
+    server: ServerConnectionTarget,
+    params: { channel_id?: string; profile?: string; kind?: string } = {},
+  ): Promise<DmzApprovalsResponse> {
+    const qs = new URLSearchParams();
+    if (params.channel_id && params.channel_id !== 'all') qs.set('channel_id', params.channel_id);
+    if (params.profile && params.profile !== 'all') qs.set('profile', params.profile);
+    if (params.kind && params.kind !== 'all') qs.set('kind', params.kind);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return hermesRestClient.requestCloudJson<DmzApprovalsResponse>(
+      server,
+      `/api/dmz/approvals${suffix}`,
+    );
+  },
+
+  composeDmzDraft(
+    server: ServerConnectionTarget,
+    channelId: string,
+    payload: {
+      target_handle: string;
+      text: string;
+      profile?: string;
+      room_id?: string;
+      visibility?: string;
+      use_agent_draft?: boolean;
+    },
+  ): Promise<{ ok: boolean; draft: DmzDraftDto }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; draft: DmzDraftDto }>(
+      server,
+      `/api/dmz/${encodeURIComponent(channelId)}/drafts/compose`,
+      { method: 'POST', body: payload },
+    );
+  },
+
+  muteDmzDraftSender(
+    server: ServerConnectionTarget,
+    channelId: string,
+    draftId: string,
+  ): Promise<{ ok: boolean; draft: DmzDraftDto; contact?: DmzContactDto | null }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      draft: DmzDraftDto;
+      contact?: DmzContactDto | null;
+    }>(
+      server,
+      `/api/dmz/${encodeURIComponent(channelId)}/drafts/${encodeURIComponent(draftId)}/mute`,
+      { method: 'POST' },
+    );
+  },
+
+  listDmzActivity(
+    server: ServerConnectionTarget,
+    params: { channel_id?: string; profile?: string; contact_id?: string; limit?: number } = {},
+  ): Promise<{ ok: boolean; items: readonly DmzActivityItemDto[] }> {
+    const qs = new URLSearchParams();
+    if (params.channel_id && params.channel_id !== 'all') qs.set('channel_id', params.channel_id);
+    if (params.profile && params.profile !== 'all') qs.set('profile', params.profile);
+    if (params.contact_id && params.contact_id !== 'all') qs.set('contact_id', params.contact_id);
+    if (params.limit) qs.set('limit', String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return hermesRestClient.requestCloudJson<{ ok: boolean; items: readonly DmzActivityItemDto[] }>(
+      server,
+      `/api/dmz/activity${suffix}`,
+    );
+  },
+
+  listDmzContacts(
+    server: ServerConnectionTarget,
+    params: { q?: string; channel_id?: string } = {},
+  ): Promise<{ ok: boolean; contacts: readonly DmzContactDto[] }> {
+    const qs = new URLSearchParams();
+    if (params.q?.trim()) qs.set('q', params.q.trim());
+    if (params.channel_id && params.channel_id !== 'all') qs.set('channel_id', params.channel_id);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return hermesRestClient.requestCloudJson<{ ok: boolean; contacts: readonly DmzContactDto[] }>(
+      server,
+      `/api/dmz/contacts${suffix}`,
+    );
+  },
+
+  updateDmzContact(
+    server: ServerConnectionTarget,
+    contactId: string,
+    payload: { is_trusted?: boolean; is_muted?: boolean; note?: string; display_name?: string },
+  ): Promise<{ ok: boolean; contact: DmzContactDto }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; contact: DmzContactDto }>(
+      server,
+      `/api/dmz/contacts/${encodeURIComponent(contactId)}`,
+      { method: 'PATCH', body: payload },
+    );
+  },
+
+  mergeDmzContacts(
+    server: ServerConnectionTarget,
+    targetId: string,
+    sourceContactId: string,
+  ): Promise<{ ok: boolean; contact: DmzContactDto }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; contact: DmzContactDto }>(
+      server,
+      `/api/dmz/contacts/${encodeURIComponent(targetId)}/merge`,
+      { method: 'POST', body: { source_contact_id: sourceContactId } },
+    );
+  },
+
+  unlinkDmzContactHandle(
+    server: ServerConnectionTarget,
+    contactId: string,
+    handleId: string,
+  ): Promise<{ ok: boolean; contact: DmzContactDto; new_contact: DmzContactDto }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      contact: DmzContactDto;
+      new_contact: DmzContactDto;
+    }>(
+      server,
+      `/api/dmz/contacts/${encodeURIComponent(contactId)}/unlink/${encodeURIComponent(handleId)}`,
+      { method: 'POST' },
+    );
+  },
+
+  listDmzIdentities(
+    server: ServerConnectionTarget,
+  ): Promise<{ ok: boolean; identities: readonly DmzIdentityDto[] }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      identities: readonly DmzIdentityDto[];
+    }>(server, '/api/dmz/identities');
+  },
+
+  updateDmzIdentity(
+    server: ServerConnectionTarget,
+    profile: string,
+    payload: { public_persona?: string; public_bio?: string; enabled?: boolean },
+  ): Promise<{ ok: boolean; identity: DmzIdentityDto }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; identity: DmzIdentityDto }>(
+      server,
+      `/api/dmz/identities/${encodeURIComponent(profile)}`,
+      { method: 'PATCH', body: payload },
     );
   },
 

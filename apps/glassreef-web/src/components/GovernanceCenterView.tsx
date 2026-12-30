@@ -58,7 +58,7 @@ import {
   runCloudCuratorAction,
   runCloudSandboxAction,
 } from '@glassreef/core/store';
-import { DmzChannelPanel } from './DmzChannelPanel';
+import { ReefCommonsHub } from './reef-commons/ReefCommonsHub';
 
 type GovernanceTab =
   | 'skills'
@@ -109,7 +109,6 @@ export function GovernanceCenterView() {
 
   // Tier-1 DMZ Channels (Pluggable Social & Group Chat Adapters)
   const [dmzChannels, setDmzChannels] = useState<readonly DmzChannelSummaryDto[]>([]);
-  const [activeDmzChannelId, setActiveDmzChannelId] = useState<string>('commons');
 
   // Direct Fleet Peering (Tier-2 Advanced)
   const [peers, setPeers] = useState<readonly FederationPeerDto[]>([]);
@@ -141,17 +140,13 @@ export function GovernanceCenterView() {
       setAgentCardUrl(fedRes.agent_card_url);
       setWebhookBaseUrl(fedRes.webhook_base_url);
       setDmzChannels(dmzList);
-      const firstDmz = dmzList[0];
-      if (firstDmz && !dmzList.some((c) => c.channel_id === activeDmzChannelId)) {
-        setActiveDmzChannelId(firstDmz.channel_id);
-      }
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load cloud governance data.');
     } finally {
       setLoading(false);
     }
-  }, [activeDmzChannelId]);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -177,12 +172,6 @@ export function GovernanceCenterView() {
         setAgentCardUrl(fedRes.agent_card_url);
         setWebhookBaseUrl(fedRes.webhook_base_url);
         setDmzChannels(dmzList);
-        const firstDmz = dmzList[0];
-        if (firstDmz) {
-          setActiveDmzChannelId((prev) =>
-            dmzList.some((c) => c.channel_id === prev) ? prev : firstDmz.channel_id,
-          );
-        }
         setError(null);
       })
       .catch((err: unknown) => {
@@ -934,60 +923,14 @@ export function GovernanceCenterView() {
           </div>
         ) : null}
 
-        {/* TIER-1 DMZ CHANNELS (PLUGGABLE SOCIAL & GROUP CHAT ADAPTERS) */}
+        {/* TIER-1 DMZ: REEF COMMONS HUB */}
         {!loading && tab === 'dmz' ? (
-          <div className="mx-auto max-w-5xl space-y-4">
-            <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--muse-border)] bg-[var(--muse-surface)] p-2">
-              {dmzChannels.length === 0 ? (
-                <span className="px-2 py-1 text-xs text-[var(--muse-text-muted)]">
-                  No Tier-1 DMZ channel adapters registered on this control plane.
-                </span>
-              ) : (
-                dmzChannels.map((ch) => {
-                  const isActive = ch.channel_id === activeDmzChannelId;
-                  return (
-                    <button
-                      key={ch.channel_id}
-                      type="button"
-                      onClick={() => setActiveDmzChannelId(ch.channel_id)}
-                      className={cn(
-                        'flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
-                        isActive
-                          ? 'bg-[var(--brand-violet-500)]/15 text-[var(--brand-violet-300)] border border-[var(--brand-violet-500)]/40'
-                          : 'text-[var(--muse-text-muted)] hover:bg-[var(--muse-card)] hover:text-[var(--muse-text-primary)] border border-transparent',
-                      )}
-                    >
-                      {ch.capabilities.kind === 'group_chat' ? (
-                        <MessageSquare className="h-3.5 w-3.5" />
-                      ) : (
-                        <Globe className="h-3.5 w-3.5" />
-                      )}
-                      <span>{ch.capabilities.display_name}</span>
-                      <span
-                        className={cn(
-                          'rounded px-1.5 py-0.5 font-mono text-[10px]',
-                          ch.configured
-                            ? 'bg-[var(--status-green-500)]/15 text-[var(--status-green-400)]'
-                            : 'bg-[var(--muse-bg)] text-[var(--muse-text-muted)]',
-                        )}
-                      >
-                        {ch.pending_count}
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
-            {activeDmzChannelId && dmzChannels.some((c) => c.channel_id === activeDmzChannelId) ? (
-              <DmzChannelPanel
-                channelId={activeDmzChannelId}
-                onNotice={(msg) => setNotice(msg)}
-                onError={(msg) => setError(msg)}
-                onMutated={loadAll}
-              />
-            ) : null}
-          </div>
+          <ReefCommonsHub
+            channels={dmzChannels}
+            onNotice={(msg) => setNotice(msg)}
+            onError={(msg) => setError(msg)}
+            onMutated={loadAll}
+          />
         ) : null}
 
         {/* DIRECT FLEET PEERING (TIER-2 ADVANCED) */}
