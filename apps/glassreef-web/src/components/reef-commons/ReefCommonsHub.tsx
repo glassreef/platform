@@ -1,3 +1,4 @@
+import { useStore } from '@nanostores/react';
 import {
   CheckCircle2,
   Globe,
@@ -18,6 +19,7 @@ import type {
   DmzIdentityDto,
 } from '@glassreef/core/store';
 import {
+  $dmzUpdatedTick,
   fetchDmzActivity,
   fetchDmzApprovals,
   fetchDmzContacts,
@@ -51,6 +53,7 @@ export function ReefCommonsHub({
   onError,
   onMutated,
 }: ReefCommonsHubProps) {
+  const dmzUpdatedTick = useStore($dmzUpdatedTick);
   const [tab, setTab] = useState<HubTab>('approvals');
   const [channelFilter, setChannelFilter] = useState<string>('all');
   const [profileFilter, setProfileFilter] = useState<string>('all');
@@ -58,6 +61,7 @@ export function ReefCommonsHub({
   const [composerOpen, setComposerOpen] = useState(false);
 
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [approvals, setApprovals] = useState<DmzApprovalsResponse | null>(null);
   const [activity, setActivity] = useState<readonly DmzActivityItemDto[]>([]);
@@ -101,14 +105,24 @@ export function ReefCommonsHub({
     return () => {
       active = false;
     };
-  }, [loadHub]);
+  }, [loadHub, dmzUpdatedTick]);
 
   const handleMutated = async () => {
     await loadHub();
     await onMutated?.();
   };
 
-  const handleSyncAll = async () => {
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    onError(null);
+    try {
+      await handleMutated();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const handleBackfillSync = async () => {
     setSyncing(true);
     onError(null);
     try {
@@ -116,17 +130,17 @@ export function ReefCommonsHub({
         (c) => c.configured && (channelFilter === 'all' || c.channel_id === channelFilter),
       );
       if (configured.length === 0) {
-        onNotice('No configured DMZ channels to sync.');
+        onNotice('No configured DMZ channels to backfill.');
       } else {
         const results = await Promise.all(
           configured.map((c) => syncDmzChannelAction(c.channel_id)),
         );
         const total = results.reduce((sum, r) => sum + (r.fetched || 0), 0);
-        onNotice(`Synced ${total} message(s) across ${configured.length} DMZ channel(s).`);
+        onNotice(`Backfill sync checked ${configured.length} channel(s) (${total} new message(s)).`);
       }
       await handleMutated();
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to sync DMZ channels.');
+      onError(err instanceof Error ? err.message : 'Failed to backfill DMZ channels.');
     } finally {
       setSyncing(false);
     }
@@ -274,9 +288,11 @@ export function ReefCommonsHub({
             <CommonsApprovalsTab
               approvals={approvals}
               kindFilter={kindFilter}
+              refreshing={refreshing}
               syncing={syncing}
               onKindFilterChange={setKindFilter}
-              onSyncAll={handleSyncAll}
+              onRefresh={handleRefresh}
+              onBackfillSync={handleBackfillSync}
               onSelectProfile={(prof) => setProfileFilter(prof)}
               onNotice={onNotice}
               onError={onError}
@@ -288,8 +304,8 @@ export function ReefCommonsHub({
             <CommonsActivityTab
               items={activity}
               contacts={contacts}
-              refreshing={syncing}
-              onRefresh={handleSyncAll}
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
             />
           ) : null}
 

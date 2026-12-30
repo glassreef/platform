@@ -29,9 +29,11 @@ export type ApprovalKindFilter = 'all' | 'reply' | 'outbound';
 export interface CommonsApprovalsTabProps {
   readonly approvals: DmzApprovalsResponse | null;
   readonly kindFilter: ApprovalKindFilter;
+  readonly refreshing?: boolean;
   readonly syncing: boolean;
   readonly onKindFilterChange: (kind: ApprovalKindFilter) => void;
-  readonly onSyncAll: () => Promise<void>;
+  readonly onRefresh?: () => Promise<void>;
+  readonly onBackfillSync: () => Promise<void>;
   readonly onSelectProfile?: (profile: string) => void;
   readonly onNotice: (msg: string) => void;
   readonly onError: (msg: string | null) => void;
@@ -53,9 +55,11 @@ function inboundBody(draft: DmzDraftDto): string {
 export function CommonsApprovalsTab({
   approvals,
   kindFilter,
+  refreshing = false,
   syncing,
   onKindFilterChange,
-  onSyncAll,
+  onRefresh,
+  onBackfillSync,
   onSelectProfile,
   onNotice,
   onError,
@@ -177,10 +181,29 @@ export function CommonsApprovalsTab({
           ))}
         </div>
 
-        <Button size="sm" variant="secondary" disabled={syncing} onClick={() => void onSyncAll()}>
-          <RefreshCw className={cn('mr-1.5 h-3.5 w-3.5', syncing && 'animate-spin')} />
-          {syncing ? 'Syncing…' : 'Sync All Channels'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onRefresh ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={refreshing || syncing}
+              onClick={() => void onRefresh()}
+            >
+              <RefreshCw className={cn('mr-1.5 h-3.5 w-3.5', refreshing && 'animate-spin')} />
+              {refreshing ? 'Refreshing…' : 'Refresh'}
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={syncing || refreshing}
+            title="Manual catch-up sync for Matrix rooms or missed AegisPub webhooks"
+            onClick={() => void onBackfillSync()}
+          >
+            <RefreshCw className={cn('mr-1.5 h-3.5 w-3.5', syncing && 'animate-spin')} />
+            {syncing ? 'Backfilling…' : 'Backfill Sync'}
+          </Button>
+        </div>
       </div>
 
       {/* Pending Approvals */}

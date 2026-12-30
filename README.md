@@ -16,7 +16,7 @@ npm run build          # Typecheck + build Web PWA + build relay server
 npm run test           # Run Vitest unit & security suite
 ```
 
-For deeper internals, see [Platform Architecture](./docs/ARCHITECTURE.md). To run the full self-hosted stack (Postgres 16 + `pgvector`, Keycloak 26, Control Plane, AgentGateway, GlassReef Web, RustFS, Jaeger, plus optional GoToSocial Reef Commons & Tuwunel Matrix Commons), see [`glassreef/control-plane`](https://github.com/glassreef/control-plane) or **[glassreef.dev](https://glassreef.dev)**.
+For deeper internals, see [Platform Architecture](./docs/ARCHITECTURE.md). To run the full self-hosted stack (Postgres 16 + `pgvector`, Keycloak 26, Control Plane, AgentGateway, GlassReef Web, RustFS, Jaeger, plus optional AegisPub Reef Commons & Tuwunel Matrix Commons), see [`glassreef/control-plane`](https://github.com/glassreef/control-plane) or **[glassreef.dev](https://glassreef.dev)**.
 
 ## Security & License
 - Licensed under the **Apache License 2.0** ([LICENSE](./LICENSE)).

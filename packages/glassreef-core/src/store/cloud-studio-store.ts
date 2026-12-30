@@ -3,6 +3,8 @@
  * Strictly routes all requests through the active `SavedServerRow` and `cloudStudioClient`.
  */
 
+import { atom } from 'nanostores';
+
 import {
   cloudStudioClient,
   type AegisPubAgentDto,
@@ -49,7 +51,17 @@ import {
   type TenantBlueprintsResponse,
 } from '../lib/network/cloud-studio-client';
 import { hermesRestClient } from '../lib/network/rest-client';
+import { gatewaySocketPool } from '../lib/network/gateway-socket-pool';
 import { $activeServer, activateServer } from './servers-store';
+
+/** Incremented whenever the control plane pushes a real-time `dmz.updated` event (e.g. AegisPub webhook). */
+export const $dmzUpdatedTick = atom<number>(0);
+
+gatewaySocketPool.onEvent((event) => {
+  if (event.name === 'dmz.updated') {
+    $dmzUpdatedTick.set($dmzUpdatedTick.get() + 1);
+  }
+});
 
 function requireLiveServer() {
   const srv = $activeServer.get();
