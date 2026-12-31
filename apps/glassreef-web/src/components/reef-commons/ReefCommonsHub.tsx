@@ -288,6 +288,9 @@ export function ReefCommonsHub({
             <CommonsApprovalsTab
               approvals={approvals}
               kindFilter={kindFilter}
+              pendingMatrixInvites={
+                channels.find((c) => c.channel_id === 'matrix')?.pending_invites ?? []
+              }
               refreshing={refreshing}
               syncing={syncing}
               onKindFilterChange={setKindFilter}

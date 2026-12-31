@@ -1,6 +1,8 @@
 import {
   CheckCircle2,
+  DoorOpen,
   Loader2,
+  Lock,
   RefreshCw,
   Sparkles,
   VolumeX,
@@ -9,10 +11,15 @@ import {
 import { useState } from 'react';
 
 import { Button } from '@glassreef/ui/components/ui';
-import type { DmzApprovalsResponse, DmzDraftDto } from '@glassreef/core/store';
+import type {
+  DmzApprovalsResponse,
+  DmzDraftDto,
+  MatrixPendingInviteDto,
+} from '@glassreef/core/store';
 import {
   approveDmzDraftAction,
   generateDmzDraftAction,
+  joinMatrixRoomAction,
   muteDmzDraftSenderAction,
   rejectDmzDraftAction,
 } from '@glassreef/core/store';
@@ -28,6 +35,7 @@ export type ApprovalKindFilter = 'all' | 'reply' | 'outbound';
 
 export interface CommonsApprovalsTabProps {
   readonly approvals: DmzApprovalsResponse | null;
+  readonly pendingMatrixInvites?: readonly MatrixPendingInviteDto[];
   readonly kindFilter: ApprovalKindFilter;
   readonly refreshing?: boolean;
   readonly syncing: boolean;
@@ -54,6 +62,7 @@ function inboundBody(draft: DmzDraftDto): string {
 
 export function CommonsApprovalsTab({
   approvals,
+  pendingMatrixInvites = [],
   kindFilter,
   refreshing = false,
   syncing,
@@ -68,6 +77,22 @@ export function CommonsApprovalsTab({
   const [draftEdits, setDraftEdits] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
+  const [joiningRoomKey, setJoiningRoomKey] = useState<string | null>(null);
+
+  const handleJoinInvite = async (invite: MatrixPendingInviteDto) => {
+    const key = `${invite.room_id}:${invite.profile}`;
+    setJoiningRoomKey(key);
+    onError(null);
+    try {
+      await joinMatrixRoomAction({ room_id: invite.room_id, profile: invite.profile });
+      onNotice(`Joined Matrix room ${invite.room_name || invite.room_id} as @${invite.profile}.`);
+      await onMutated();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to join Matrix room.');
+    } finally {
+      setJoiningRoomKey(null);
+    }
+  };
 
   const pending = approvals?.pending ?? [];
   const recent = approvals?.recent ?? [];
@@ -151,6 +176,74 @@ export function CommonsApprovalsTab({
 
   return (
     <div className="space-y-5">
+      {/* Pending Matrix Room Invites (Human-Admin Approval Required) */}
+      {pendingMatrixInvites.length > 0 ? (
+        <section
+          aria-label="Pending Matrix room invites"
+          data-testid="matrix-pending-invites-banner"
+          className="reef-glass-card space-y-2.5 border-l-[3px] border-l-[var(--status-green-500)] p-4 text-xs"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-[var(--muse-text-primary)]">
+              Pending Matrix Room Invites ({pendingMatrixInvites.length})
+            </span>
+            <span className="text-[11px] text-[var(--muse-text-muted)]">
+              Human approval required before agents join external rooms
+            </span>
+          </div>
+          <div className="space-y-2">
+            {pendingMatrixInvites.map((inv) => {
+              const key = `${inv.room_id}:${inv.profile}`;
+              const isJoining = joiningRoomKey === key;
+              return (
+                <div
+                  key={key}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--glassreef-glass-border)] bg-[var(--muse-bg)]/60 px-3 py-2"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-[var(--glassreef-glass-border-strong)] bg-[var(--glassreef-accent-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--glassreef-accent-text)]">
+                      @{inv.profile}
+                    </span>
+                    <span className="font-semibold text-[var(--muse-text-primary)]">
+                      {inv.room_name || inv.room_id}
+                    </span>
+                    {inv.room_name ? (
+                      <span className="font-mono text-[10px] text-[var(--muse-text-muted)]">
+                        {inv.room_id}
+                      </span>
+                    ) : null}
+                    {inv.inviter ? (
+                      <span className="text-[11px] text-[var(--muse-text-secondary)]">
+                        invited by <span className="font-mono">{inv.inviter}</span>
+                      </span>
+                    ) : null}
+                    {inv.is_encrypted ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--status-green-500)]/35 bg-[var(--status-green-500)]/14 px-2 py-0.5 text-[10px] font-semibold text-[var(--status-green-500)]">
+                        <Lock className="h-2.5 w-2.5" />
+                        E2EE
+                      </span>
+                    ) : null}
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={isJoining}
+                    onClick={() => void handleJoinInvite(inv)}
+                  >
+                    {isJoining ? (
+                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <DoorOpen className="mr-1.5 h-3.5 w-3.5" />
+                    )}
+                    {isJoining ? 'Joining…' : 'Join Room'}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
       {/* Filter Pills + Sync */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="Filter approvals" className="inline-flex items-center gap-1.5">
@@ -248,6 +341,22 @@ export function CommonsApprovalsTab({
                     </span>
                     <ChannelBadge channel={draft.channel} />
                     <PrivacyBadge visibility={draft.visibility} channel={draft.channel} />
+                    {draft.room_name ? (
+                      <span className="rounded-md border border-[var(--glassreef-glass-border)] bg-[var(--muse-card)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muse-text-primary)]">
+                        {draft.room_name}
+                      </span>
+                    ) : null}
+                    {draft.channel.toLowerCase().includes('matrix') && draft.is_group_room ? (
+                      <span className="rounded-md bg-[var(--muse-pill)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muse-text-secondary)]">
+                        Group Room
+                      </span>
+                    ) : null}
+                    {draft.e2ee ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--status-green-500)]/35 bg-[var(--status-green-500)]/14 px-2 py-0.5 text-[10px] font-semibold text-[var(--status-green-500)]">
+                        <Lock className="h-2.5 w-2.5" />
+                        E2EE
+                      </span>
+                    ) : null}
                     <span className="rounded-md bg-[var(--muse-pill)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muse-text-secondary)]">
                       {draft.card_id}
                     </span>
@@ -370,6 +479,22 @@ export function CommonsApprovalsTab({
                     </span>
                     <ChannelBadge channel={draft.channel} />
                     <PrivacyBadge visibility={draft.visibility} channel={draft.channel} />
+                    {draft.room_name ? (
+                      <span className="rounded-md border border-[var(--glassreef-glass-border)] bg-[var(--muse-card)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muse-text-primary)]">
+                        {draft.room_name}
+                      </span>
+                    ) : null}
+                    {draft.channel.toLowerCase().includes('matrix') && draft.is_group_room ? (
+                      <span className="rounded-md bg-[var(--muse-pill)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muse-text-secondary)]">
+                        Group Room
+                      </span>
+                    ) : null}
+                    {draft.e2ee ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--status-green-500)]/35 bg-[var(--status-green-500)]/14 px-2 py-0.5 text-[10px] font-semibold text-[var(--status-green-500)]">
+                        <Lock className="h-2.5 w-2.5" />
+                        E2EE
+                      </span>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-[10px] text-[var(--muse-text-muted)]">

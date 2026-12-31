@@ -673,6 +673,15 @@ export interface DmzChannelCapabilitiesDto {
   readonly setup_hint?: string;
 }
 
+export interface MatrixPendingInviteDto {
+  readonly room_id: string;
+  readonly profile: string;
+  readonly inviter: string;
+  readonly room_name?: string | null;
+  readonly is_encrypted?: boolean;
+  readonly received_at?: string;
+}
+
 export interface DmzChannelSummaryDto {
   readonly channel_id: string;
   readonly capabilities: DmzChannelCapabilitiesDto;
@@ -682,6 +691,7 @@ export interface DmzChannelSummaryDto {
   readonly federation_mode: string;
   readonly pending_count: number;
   readonly total_drafts: number;
+  readonly pending_invites?: readonly MatrixPendingInviteDto[];
 }
 
 export interface DmzDraftDto {
@@ -697,6 +707,9 @@ export interface DmzDraftDto {
   readonly in_reply_to_id?: string;
   readonly in_reply_to_event_id?: string;
   readonly room_id?: string | null;
+  readonly room_name?: string | null;
+  readonly is_group_room?: boolean;
+  readonly e2ee?: boolean;
   readonly visibility?: string;
   readonly inbound_text?: string;
   readonly incoming_text?: string;
@@ -1521,6 +1534,17 @@ export const cloudStudioClient = {
     return hermesRestClient.requestCloudJson<{ ok: boolean; posted: Record<string, unknown> }>(
       server,
       `/api/dmz/${encodeURIComponent(channelId)}/send`,
+      { method: 'POST', body: payload },
+    );
+  },
+
+  joinMatrixRoom(
+    server: ServerConnectionTarget,
+    payload: { room_id: string; profile?: string; access_token?: string },
+  ): Promise<{ ok: boolean; joined: Record<string, unknown> }> {
+    return hermesRestClient.requestCloudJson<{ ok: boolean; joined: Record<string, unknown> }>(
+      server,
+      '/api/dmz/matrix/rooms/join',
       { method: 'POST', body: payload },
     );
   },

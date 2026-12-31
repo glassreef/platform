@@ -38,6 +38,7 @@ import {
   type DmzIdentityDto,
   type DmzSyncResponse,
   type MatrixDraftDto,
+  type MatrixPendingInviteDto,
   type MatrixStatusResponse,
   type MatrixSyncResponse,
   type FactoryIncidentDto,
@@ -383,6 +384,14 @@ export async function sendDmzMessageAction(
   return cloudStudioClient.sendDmzMessage(requireLiveServer(), channelId, payload);
 }
 
+export async function joinMatrixRoomAction(payload: {
+  room_id: string;
+  profile?: string;
+  access_token?: string;
+}): Promise<{ ok: boolean; joined: Record<string, unknown> }> {
+  return cloudStudioClient.joinMatrixRoom(requireLiveServer(), payload);
+}
+
 export async function fetchCommonsHealth(): Promise<CommonsInstanceHealthResponse> {
   return cloudStudioClient.getCommonsHealth(requireLiveServer());
 }
@@ -595,4 +604,5 @@ export type {
   DmzSyncResponse,
   FederationPeerAgentDto,
   FederationPeerAgentsResponse,
+  MatrixPendingInviteDto,
 };
