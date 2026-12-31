@@ -395,6 +395,7 @@ export interface DmzIdentityDto {
   readonly public_bio: string;
   readonly enabled: boolean;
   readonly reply_mode: string;
+  readonly matrix_reply_mode?: string;
   readonly updated_at?: string | null;
 }
 
@@ -632,6 +633,7 @@ export interface DmzIdentityDto {
   readonly public_bio: string;
   readonly enabled: boolean;
   readonly reply_mode: string;
+  readonly matrix_reply_mode?: string;
   readonly updated_at?: string | null;
 }
 
@@ -788,6 +790,7 @@ export interface DmzIdentityDto {
   readonly public_bio: string;
   readonly enabled: boolean;
   readonly reply_mode: string;
+  readonly matrix_reply_mode?: string;
   readonly updated_at?: string | null;
 }
 
@@ -1681,7 +1684,13 @@ export const cloudStudioClient = {
   updateDmzIdentity(
     server: ServerConnectionTarget,
     profile: string,
-    payload: { public_persona?: string; public_bio?: string; enabled?: boolean },
+    payload: {
+      public_persona?: string;
+      public_bio?: string;
+      enabled?: boolean;
+      reply_mode?: 'draft_for_approval' | 'auto_reply_sandbox';
+      matrix_reply_mode?: 'draft_for_approval' | 'auto_reply_sandbox';
+    },
   ): Promise<{ ok: boolean; identity: DmzIdentityDto }> {
     return hermesRestClient.requestCloudJson<{ ok: boolean; identity: DmzIdentityDto }>(
       server,

@@ -574,7 +574,13 @@ export async function fetchDmzIdentities(): Promise<readonly DmzIdentityDto[]> {
 
 export async function updateDmzIdentityAction(
   profile: string,
-  payload: { public_persona?: string; public_bio?: string; enabled?: boolean },
+  payload: {
+    public_persona?: string;
+    public_bio?: string;
+    enabled?: boolean;
+    reply_mode?: 'draft_for_approval' | 'auto_reply_sandbox';
+    matrix_reply_mode?: 'draft_for_approval' | 'auto_reply_sandbox';
+  },
 ): Promise<DmzIdentityDto> {
   const res = await cloudStudioClient.updateDmzIdentity(requireLiveServer(), profile, payload);
   return res.identity;

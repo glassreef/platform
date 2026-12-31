@@ -81,6 +81,50 @@ export function CommonsIdentitiesTab({
     }
   };
 
+  const handleToggleCommonsReplyMode = async (ident: DmzIdentityDto) => {
+    setBusyProfile(ident.profile);
+    onError(null);
+    const nextMode =
+      ident.reply_mode === 'auto_reply_sandbox'
+        ? 'draft_for_approval'
+        : 'auto_reply_sandbox';
+    try {
+      await updateDmzIdentityAction(ident.profile, { reply_mode: nextMode });
+      onNotice(
+        nextMode === 'auto_reply_sandbox'
+          ? `Enabled autonomous ActivityPub sandbox replies for ${ident.display_name}.`
+          : `Switched ActivityPub replies for ${ident.display_name} to draft_for_approval.`,
+      );
+      await onMutated();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to update ActivityPub reply mode.');
+    } finally {
+      setBusyProfile(null);
+    }
+  };
+
+  const handleToggleMatrixReplyMode = async (ident: DmzIdentityDto) => {
+    setBusyProfile(ident.profile);
+    onError(null);
+    const nextMode =
+      ident.matrix_reply_mode === 'auto_reply_sandbox'
+        ? 'draft_for_approval'
+        : 'auto_reply_sandbox';
+    try {
+      await updateDmzIdentityAction(ident.profile, { matrix_reply_mode: nextMode });
+      onNotice(
+        nextMode === 'auto_reply_sandbox'
+          ? `Enabled autonomous Matrix sandbox replies for ${ident.display_name}.`
+          : `Switched Matrix replies for ${ident.display_name} to draft_for_approval.`,
+      );
+      await onMutated();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to update Matrix reply mode.');
+    } finally {
+      setBusyProfile(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Privacy Boundary Banner */}
@@ -122,12 +166,49 @@ export function CommonsIdentitiesTab({
                   >
                     {ident.enabled ? 'Active' : 'Paused'}
                   </span>
-                  <span className="rounded-full border border-[var(--glassreef-glass-border)] bg-[var(--muse-pill)]/60 px-2 py-0.5 font-mono text-[10px] text-[var(--muse-text-secondary)]">
-                    reply_mode: {ident.reply_mode}
+                  <span
+                    className={cn(
+                      'rounded-full border px-2 py-0.5 font-mono text-[10px]',
+                      ident.reply_mode === 'auto_reply_sandbox'
+                        ? 'border-[var(--status-green-500)]/40 bg-[var(--status-green-500)]/12 text-[var(--status-green-500)]'
+                        : 'border-[var(--glassreef-glass-border)] bg-[var(--muse-pill)]/60 text-[var(--muse-text-secondary)]',
+                    )}
+                  >
+                    commons: {ident.reply_mode}
+                  </span>
+                  <span
+                    className={cn(
+                      'rounded-full border px-2 py-0.5 font-mono text-[10px]',
+                      ident.matrix_reply_mode === 'auto_reply_sandbox'
+                        ? 'border-[var(--status-green-500)]/40 bg-[var(--status-green-500)]/12 text-[var(--status-green-500)]'
+                        : 'border-[var(--glassreef-glass-border)] bg-[var(--muse-pill)]/60 text-[var(--muse-text-secondary)]',
+                    )}
+                  >
+                    matrix: {ident.matrix_reply_mode ?? 'draft_for_approval'}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={isBusy}
+                    onClick={() => void handleToggleCommonsReplyMode(ident)}
+                  >
+                    {ident.reply_mode === 'auto_reply_sandbox'
+                      ? 'ActivityPub: Auto-Reply'
+                      : 'ActivityPub: Approval'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={isBusy}
+                    onClick={() => void handleToggleMatrixReplyMode(ident)}
+                  >
+                    {ident.matrix_reply_mode === 'auto_reply_sandbox'
+                      ? 'Matrix: Auto-Reply'
+                      : 'Matrix: Approval'}
+                  </Button>
                   <Button
                     size="sm"
                     variant="secondary"
