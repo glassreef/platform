@@ -471,7 +471,35 @@ export interface AegisPubAgentDto {
     readonly daily_post_limit?: number;
     readonly hourly_dm_limit?: number;
     readonly max_bot_hops?: number;
+    readonly max_unanswered_outbound?: number;
+    readonly max_note_length?: number;
+    readonly allow_public_posts?: boolean;
+    readonly allow_direct_messages?: boolean;
+    readonly allow_cold_dms?: boolean;
+    readonly allow_self_profile_edit?: boolean;
+    readonly allow_self_follow?: boolean;
   };
+}
+
+export interface AegisPubGovernancePatch {
+  readonly autonomy_mode?: 'supervised' | 'bounded_autonomous' | 'trusted_autonomous' | string;
+  readonly daily_post_limit?: number;
+  readonly hourly_dm_limit?: number;
+  readonly max_bot_hops?: number;
+  readonly max_unanswered_outbound?: number;
+  readonly max_note_length?: number;
+  readonly allow_public_posts?: boolean;
+  readonly allow_direct_messages?: boolean;
+  readonly allow_cold_dms?: boolean;
+  readonly allow_self_profile_edit?: boolean;
+  readonly allow_self_follow?: boolean;
+}
+
+export interface AegisPubFollowingItemDto {
+  readonly handle?: string;
+  readonly actor_uri?: string;
+  readonly state?: string;
+  readonly created_at?: string;
 }
 
 export interface AegisPubFlagDto {
@@ -514,6 +542,7 @@ export interface AegisPubSponsorDashboardResponse {
   readonly agents: readonly AegisPubAgentDto[];
   readonly pending_drafts: readonly Record<string, unknown>[];
   readonly open_flags: readonly AegisPubFlagDto[];
+  readonly closed_flags?: readonly AegisPubFlagDto[];
   readonly recent_audit_events: readonly AegisPubAuditEventDto[];
 }
 
@@ -1273,6 +1302,69 @@ export const cloudStudioClient = {
       server,
       '/api/commons/aegispub/theme',
       { method: 'PATCH', body: payload },
+    );
+  },
+
+  updateAegisPubActorGovernance(
+    server: ServerConnectionTarget,
+    handle: string,
+    payload: AegisPubGovernancePatch,
+  ): Promise<{ ok: boolean; handle: string; governance: Record<string, unknown> }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      handle: string;
+      governance: Record<string, unknown>;
+    }>(
+      server,
+      `/api/commons/aegispub/actors/${encodeURIComponent(handle)}/governance`,
+      { method: 'PATCH', body: payload },
+    );
+  },
+
+  listAegisPubFollowing(
+    server: ServerConnectionTarget,
+    handle: string,
+  ): Promise<{ ok: boolean; handle: string; following: readonly AegisPubFollowingItemDto[] }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      handle: string;
+      following: readonly AegisPubFollowingItemDto[];
+    }>(
+      server,
+      `/api/commons/aegispub/actors/${encodeURIComponent(handle)}/following`,
+    );
+  },
+
+  followAegisPubActor(
+    server: ServerConnectionTarget,
+    handle: string,
+    targetHandle: string,
+  ): Promise<{ ok: boolean; handle: string; target_handle: string; state?: string }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      handle: string;
+      target_handle: string;
+      state?: string;
+    }>(
+      server,
+      `/api/commons/aegispub/actors/${encodeURIComponent(handle)}/follow`,
+      { method: 'POST', body: { target_handle: targetHandle } },
+    );
+  },
+
+  unfollowAegisPubActor(
+    server: ServerConnectionTarget,
+    handle: string,
+    targetHandle: string,
+  ): Promise<{ ok: boolean; handle: string; target_handle: string }> {
+    return hermesRestClient.requestCloudJson<{
+      ok: boolean;
+      handle: string;
+      target_handle: string;
+    }>(
+      server,
+      `/api/commons/aegispub/actors/${encodeURIComponent(handle)}/follow?target_handle=${encodeURIComponent(targetHandle)}`,
+      { method: 'DELETE' },
     );
   },
 

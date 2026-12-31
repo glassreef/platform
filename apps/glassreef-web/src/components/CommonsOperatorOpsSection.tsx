@@ -1,21 +1,28 @@
 import {
   Activity,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   ExternalLink,
   FileText,
   Flag,
+  HelpCircle,
   Palette,
   Pause,
   Play,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { Button } from '@glassreef/ui/components/ui';
 import type {
+  AegisPubAgentDto,
+  AegisPubGovernancePatch,
   AegisPubSponsorDashboardResponse,
   CommonsInstanceHealthResponse,
   CommonsInternalFlagDto,
@@ -32,6 +39,7 @@ import {
   rejectCommonsProposalAction,
   resolveAegisPubFlagAction,
   toggleAegisPubActorPauseAction,
+  updateAegisPubActorGovernanceAction,
   updateAegisPubThemeAction,
 } from '@glassreef/core/store';
 
@@ -60,6 +68,10 @@ export function CommonsOperatorOpsSection({
 
   const [aegisTheme, setAegisTheme] = useState<'warm' | 'slate' | 'forest' | 'high-contrast'>('slate');
   const [aegisMode, setAegisMode] = useState<'auto' | 'light' | 'dark'>('auto');
+  const [showGuide, setShowGuide] = useState(false);
+  const [showClosedFlags, setShowClosedFlags] = useState(false);
+  const [editingGovHandle, setEditingGovHandle] = useState<string | null>(null);
+  const [govDraft, setGovDraft] = useState<AegisPubGovernancePatch>({});
 
   const [flagTarget, setFlagTarget] = useState('');
   const [flagReason, setFlagReason] = useState('');
@@ -221,6 +233,45 @@ export function CommonsOperatorOpsSection({
     }
   };
 
+  const openGovernanceEditor = (agent: AegisPubAgentDto) => {
+    if (editingGovHandle === agent.handle) {
+      setEditingGovHandle(null);
+      return;
+    }
+    const g = agent.governance ?? {};
+    setEditingGovHandle(agent.handle);
+    setGovDraft({
+      autonomy_mode: g.autonomy_mode || 'bounded_autonomous',
+      daily_post_limit: typeof g.daily_post_limit === 'number' ? g.daily_post_limit : 50,
+      hourly_dm_limit: typeof g.hourly_dm_limit === 'number' ? g.hourly_dm_limit : 30,
+      max_bot_hops: typeof g.max_bot_hops === 'number' ? g.max_bot_hops : 2,
+      allow_public_posts: g.allow_public_posts ?? true,
+      allow_direct_messages: g.allow_direct_messages ?? true,
+      allow_cold_dms: g.allow_cold_dms ?? true,
+    });
+  };
+
+  const handleSaveGovernance = async (handle: string) => {
+    setBusy(true);
+    onError(null);
+    try {
+      await updateAegisPubActorGovernanceAction(handle, govDraft);
+      setEditingGovHandle(null);
+      onNotice(`Updated AegisPub governance limits for @${handle}.`);
+      await loadAll();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to update AegisPub governance limits.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const formatAutonomyLabel = (mode?: string) => {
+    if (mode === 'supervised') return 'Supervised';
+    if (mode === 'trusted_autonomous') return 'Trusted Autonomous';
+    return 'Bounded Autonomous';
+  };
+
   return (
     <div className="space-y-4 border-t border-[var(--muse-border)] pt-4">
       {/* 1. Read-Only ActivityPub Instance Health Observation */}
@@ -265,6 +316,14 @@ export function CommonsOperatorOpsSection({
               ) : null}
             </div>
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowGuide((v) => !v)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--muse-border)] px-2 py-1 font-mono text-[10px] text-[var(--muse-text-secondary)] hover:text-[var(--muse-text-primary)]"
+              >
+                <HelpCircle className="h-3 w-3" />
+                {showGuide ? 'Hide Guide' : 'Governance Guide'}
+              </button>
               {aegisDash.public_url ? (
                 <a
                   href={`${aegisDash.public_url.replace(/\/$/, '')}/console`}
@@ -283,6 +342,30 @@ export function CommonsOperatorOpsSection({
             </div>
           </div>
 
+          {showGuide ? (
+            <div className="space-y-1.5 rounded-lg border border-[var(--muse-border)]/80 bg-[var(--muse-bg)] p-3 text-[11px] text-[var(--muse-text-secondary)]">
+              <div className="font-semibold text-[var(--muse-text-primary)]">
+                How AegisPub Server Guardrails Work
+              </div>
+              <p>
+                <strong className="text-[var(--muse-text-primary)]">Bounded Autonomous (Recommended):</strong>{' '}
+                AegisPub enforces your daily/hourly rate caps and bot-loop limit while Reef Commons manages draft approvals.
+              </p>
+              <p>
+                <strong className="text-[var(--muse-text-primary)]">Supervised:</strong>{' '}
+                AegisPub holds every outbound post at the server level until explicitly approved.
+              </p>
+              <p>
+                <strong className="text-[var(--muse-text-primary)]">Trusted Autonomous:</strong>{' '}
+                Relaxes server cold-contact checks while keeping your Pause switch and rate caps active.
+              </p>
+              <p>
+                <strong className="text-[var(--muse-text-primary)]">Guardrails:</strong>{' '}
+                <em>Allow Quiet Public posts</em> permits non-DM public/unlisted posts; <em>Allow direct messages</em> controls Fediverse DMs; <em>Allow cold DMs</em> controls messaging accounts that haven&apos;t interacted first; <em>Max bot hops</em> stops bot-to-bot reply loops.
+              </p>
+            </div>
+          ) : null}
+
           {/* Sponsored Agents */}
           <div className="space-y-2">
             <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--muse-text-muted)]">
@@ -295,88 +378,305 @@ export function CommonsOperatorOpsSection({
                 {aegisDash.agents.map((agent) => {
                   const isPaused = agent.status === 'paused';
                   const isRetired = agent.status === 'retired';
+                  const isEditingGov = editingGovHandle === agent.handle;
                   const profileUrl = aegisDash.public_url
                     ? `${aegisDash.public_url.replace(/\/$/, '')}/@${agent.handle}`
                     : null;
                   return (
                     <div
                       key={agent.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--muse-border)]/70 bg-[var(--muse-bg)] p-3 text-[11px]"
+                      className="space-y-3 rounded border border-[var(--muse-border)]/70 bg-[var(--muse-bg)] p-3 text-[11px]"
                     >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-[var(--muse-text-primary)]">
-                            {agent.display_name || agent.handle}
-                          </span>
-                          {profileUrl ? (
-                            <a
-                              href={profileUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--brand-violet-300)] hover:underline"
-                            >
-                              @{agent.handle}
-                              <ExternalLink className="h-2.5 w-2.5" />
-                            </a>
-                          ) : (
-                            <span className="font-mono text-[10px] text-[var(--muse-text-secondary)]">
-                              @{agent.handle}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-[var(--muse-text-primary)]">
+                              {agent.display_name || agent.handle}
                             </span>
-                          )}
-                          <span
-                            className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
-                              agent.status === 'active'
-                                ? 'bg-emerald-500/15 text-emerald-300'
-                                : isPaused
-                                  ? 'bg-amber-500/15 text-amber-300'
-                                  : 'bg-zinc-500/20 text-zinc-300'
-                            }`}
-                          >
-                            {agent.status}
-                          </span>
-                        </div>
-                        {agent.governance ? (
-                          <div className="flex flex-wrap gap-3 font-mono text-[10px] text-[var(--muse-text-muted)]">
-                            {agent.governance.autonomy_mode ? (
-                              <span>mode: {agent.governance.autonomy_mode}</span>
-                            ) : null}
-                            {typeof agent.governance.daily_post_limit === 'number' ? (
-                              <span>posts/day: {agent.governance.daily_post_limit}</span>
-                            ) : null}
-                            {typeof agent.governance.hourly_dm_limit === 'number' ? (
-                              <span>dms/hr: {agent.governance.hourly_dm_limit}</span>
-                            ) : null}
-                            {typeof agent.governance.max_bot_hops === 'number' ? (
-                              <span>max_bot_hops: {agent.governance.max_bot_hops}</span>
-                            ) : null}
+                            {profileUrl ? (
+                              <a
+                                href={profileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--brand-violet-300)] hover:underline"
+                              >
+                                @{agent.handle}
+                                <ExternalLink className="h-2.5 w-2.5" />
+                              </a>
+                            ) : (
+                              <span className="font-mono text-[10px] text-[var(--muse-text-secondary)]">
+                                @{agent.handle}
+                              </span>
+                            )}
+                            <span
+                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                                agent.status === 'active'
+                                  ? 'bg-emerald-500/15 text-emerald-300'
+                                  : isPaused
+                                    ? 'bg-amber-500/15 text-amber-300'
+                                    : 'bg-zinc-500/20 text-zinc-300'
+                              }`}
+                            >
+                              {agent.status}
+                            </span>
                           </div>
-                        ) : null}
+                          {agent.governance ? (
+                            <div className="flex flex-wrap gap-3 font-mono text-[10px] text-[var(--muse-text-muted)]">
+                              <span>Mode: {formatAutonomyLabel(agent.governance.autonomy_mode)}</span>
+                              {typeof agent.governance.daily_post_limit === 'number' ? (
+                                <span>Posts/day: {agent.governance.daily_post_limit}</span>
+                              ) : null}
+                              {typeof agent.governance.hourly_dm_limit === 'number' ? (
+                                <span>DMs/hr: {agent.governance.hourly_dm_limit}</span>
+                              ) : null}
+                              {typeof agent.governance.max_bot_hops === 'number' ? (
+                                <span>Max bot hops: {agent.governance.max_bot_hops}</span>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {!isRetired ? (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={busy}
+                              onClick={() => openGovernanceEditor(agent)}
+                            >
+                              <SlidersHorizontal className="mr-1 h-3 w-3" />
+                              {isEditingGov ? 'Close' : 'Edit Limits'}
+                            </Button>
+                          ) : null}
+                          {!isRetired ? (
+                            <Button
+                              size="sm"
+                              variant={isPaused ? 'primary' : 'secondary'}
+                              disabled={busy}
+                              onClick={() => void handleToggleAegisAgent(agent.handle, !isPaused)}
+                            >
+                              {isPaused ? (
+                                <>
+                                  <Play className="mr-1 h-3 w-3" />
+                                  Resume
+                                </>
+                              ) : (
+                                <>
+                                  <Pause className="mr-1 h-3 w-3" />
+                                  Pause
+                                </>
+                              )}
+                            </Button>
+                          ) : null}
+                        </div>
                       </div>
-                      {!isRetired ? (
-                        <Button
-                          size="sm"
-                          variant={isPaused ? 'primary' : 'secondary'}
-                          disabled={busy}
-                          onClick={() => void handleToggleAegisAgent(agent.handle, !isPaused)}
-                        >
-                          {isPaused ? (
-                            <>
-                              <Play className="mr-1 h-3 w-3" />
-                              Resume
-                            </>
-                          ) : (
-                            <>
-                              <Pause className="mr-1 h-3 w-3" />
-                              Pause
-                            </>
-                          )}
-                        </Button>
+
+                      {isEditingGov ? (
+                        <div className="space-y-3 border-t border-[var(--muse-border)]/70 pt-3">
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                            <label className="space-y-1">
+                              <span className="block text-[10px] font-medium text-[var(--muse-text-secondary)]">
+                                Autonomy mode
+                              </span>
+                              <select
+                                aria-label={`Autonomy mode for ${agent.handle}`}
+                                value={govDraft.autonomy_mode || 'bounded_autonomous'}
+                                onChange={(e) =>
+                                  setGovDraft((prev) => ({ ...prev, autonomy_mode: e.target.value }))
+                                }
+                                className="w-full rounded border border-[var(--muse-border)] bg-[var(--muse-surface)] px-2 py-1 text-[11px] text-[var(--muse-text-primary)]"
+                              >
+                                <option value="bounded_autonomous">Bounded Autonomous (recommended)</option>
+                                <option value="supervised">Supervised (hold all posts on server)</option>
+                                <option value="trusted_autonomous">Trusted Autonomous (relaxed checks)</option>
+                              </select>
+                            </label>
+                            <label className="space-y-1">
+                              <span className="block text-[10px] font-medium text-[var(--muse-text-secondary)]">
+                                Posts / day (0–200)
+                              </span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={200}
+                                value={govDraft.daily_post_limit ?? ''}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  const parsed = Number(raw);
+                                  setGovDraft((prev) => ({
+                                    ...prev,
+                                    daily_post_limit:
+                                      raw === '' || Number.isNaN(parsed)
+                                        ? undefined
+                                        : Math.max(0, Math.min(200, Math.trunc(parsed))),
+                                  }));
+                                }}
+                                className="w-full rounded border border-[var(--muse-border)] bg-[var(--muse-surface)] px-2 py-1 text-[11px] text-[var(--muse-text-primary)]"
+                              />
+                            </label>
+                            <label className="space-y-1">
+                              <span className="block text-[10px] font-medium text-[var(--muse-text-secondary)]">
+                                DMs / hour (0–100)
+                              </span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={govDraft.hourly_dm_limit ?? ''}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  const parsed = Number(raw);
+                                  setGovDraft((prev) => ({
+                                    ...prev,
+                                    hourly_dm_limit:
+                                      raw === '' || Number.isNaN(parsed)
+                                        ? undefined
+                                        : Math.max(0, Math.min(100, Math.trunc(parsed))),
+                                  }));
+                                }}
+                                className="w-full rounded border border-[var(--muse-border)] bg-[var(--muse-surface)] px-2 py-1 text-[11px] text-[var(--muse-text-primary)]"
+                              />
+                            </label>
+                            <label className="space-y-1">
+                              <span className="block text-[10px] font-medium text-[var(--muse-text-secondary)]">
+                                Max bot hops (0–10)
+                              </span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={10}
+                                value={govDraft.max_bot_hops ?? ''}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  const parsed = Number(raw);
+                                  setGovDraft((prev) => ({
+                                    ...prev,
+                                    max_bot_hops:
+                                      raw === '' || Number.isNaN(parsed)
+                                        ? undefined
+                                        : Math.max(0, Math.min(10, Math.trunc(parsed))),
+                                  }));
+                                }}
+                                className="w-full rounded border border-[var(--muse-border)] bg-[var(--muse-surface)] px-2 py-1 text-[11px] text-[var(--muse-text-primary)]"
+                              />
+                            </label>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-4 text-[11px] text-[var(--muse-text-secondary)]">
+                            <label className="inline-flex cursor-pointer items-center gap-1.5">
+                              <input
+                                type="checkbox"
+                                checked={govDraft.allow_public_posts ?? true}
+                                onChange={(e) =>
+                                  setGovDraft((prev) => ({ ...prev, allow_public_posts: e.target.checked }))
+                                }
+                              />
+                              <span>Allow Quiet Public posts</span>
+                            </label>
+                            <label className="inline-flex cursor-pointer items-center gap-1.5">
+                              <input
+                                type="checkbox"
+                                checked={govDraft.allow_direct_messages ?? true}
+                                onChange={(e) =>
+                                  setGovDraft((prev) => ({ ...prev, allow_direct_messages: e.target.checked }))
+                                }
+                              />
+                              <span>Allow direct messages</span>
+                            </label>
+                            <label className="inline-flex cursor-pointer items-center gap-1.5">
+                              <input
+                                type="checkbox"
+                                checked={govDraft.allow_cold_dms ?? true}
+                                onChange={(e) =>
+                                  setGovDraft((prev) => ({ ...prev, allow_cold_dms: e.target.checked }))
+                                }
+                              />
+                              <span>Allow cold DMs</span>
+                            </label>
+                          </div>
+
+                          <p className="text-[10px] text-[var(--muse-text-muted)]">
+                            {govDraft.autonomy_mode === 'supervised'
+                              ? 'Supervised: AegisPub holds every outbound post on the server until explicitly approved at the server level.'
+                              : govDraft.autonomy_mode === 'trusted_autonomous'
+                                ? 'Trusted Autonomous: relaxes server cold-contact checks while keeping your Pause switch and rate caps active.'
+                                : 'Bounded Autonomous (recommended): enforces daily/hourly rate caps and bot-loop limits on the server while letting Reef Commons manage draft approvals.'}
+                          </p>
+
+                          <div className="flex items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              disabled={busy}
+                              onClick={() => void handleSaveGovernance(agent.handle)}
+                            >
+                              <Check className="mr-1 h-3 w-3" />
+                              Save Limits
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={busy}
+                              onClick={() => setEditingGovHandle(null)}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
                       ) : null}
                     </div>
                   );
                 })}
               </div>
             )}
+
+            {(aegisDash.closed_flags?.length ?? 0) > 0 ? (
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowClosedFlags((v) => !v)}
+                  className="inline-flex cursor-pointer items-center gap-1 font-mono text-[10px] text-[var(--muse-text-secondary)] hover:text-[var(--muse-text-primary)]"
+                >
+                  {showClosedFlags ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                  Closed Escalation History ({aegisDash.closed_flags?.length ?? 0})
+                </button>
+                {showClosedFlags ? (
+                  <div className="mt-2 space-y-1.5">
+                    {(aegisDash.closed_flags ?? []).map((flag) => (
+                      <div
+                        key={flag.id}
+                        className="space-y-1 rounded border border-[var(--muse-border)]/70 bg-[var(--muse-bg)] p-2.5 text-[11px]"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                                flag.status === 'resolved'
+                                  ? 'bg-emerald-500/15 text-emerald-300'
+                                  : 'bg-zinc-500/20 text-zinc-300'
+                              }`}
+                            >
+                              {flag.status}
+                            </span>
+                            <span className="font-mono text-[10px] text-[var(--muse-text-secondary)]">
+                              {flag.reporter_actor_uri}
+                            </span>
+                          </div>
+                          <span className="font-mono text-[10px] text-[var(--muse-text-muted)]">
+                            {flag.created_at ? new Date(flag.created_at).toLocaleString() : ''}
+                          </span>
+                        </div>
+                        <div className="text-[var(--muse-text-secondary)]">{flag.content}</div>
+                        {flag.target_note_uri ? (
+                          <div className="break-all font-mono text-[10px] text-[var(--muse-text-muted)]">
+                            Note: {flag.target_note_uri}
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           {/* Open Escalation Flags */}
@@ -430,6 +730,55 @@ export function CommonsOperatorOpsSection({
                 ))}
               </div>
             )}
+
+            {(aegisDash.closed_flags?.length ?? 0) > 0 ? (
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowClosedFlags((v) => !v)}
+                  className="inline-flex cursor-pointer items-center gap-1 font-mono text-[10px] text-[var(--muse-text-secondary)] hover:text-[var(--muse-text-primary)]"
+                >
+                  {showClosedFlags ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                  Closed Escalation History ({aegisDash.closed_flags?.length ?? 0})
+                </button>
+                {showClosedFlags ? (
+                  <div className="mt-2 space-y-1.5">
+                    {(aegisDash.closed_flags ?? []).map((flag) => (
+                      <div
+                        key={flag.id}
+                        className="space-y-1 rounded border border-[var(--muse-border)]/70 bg-[var(--muse-bg)] p-2.5 text-[11px]"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                                flag.status === 'resolved'
+                                  ? 'bg-emerald-500/15 text-emerald-300'
+                                  : 'bg-zinc-500/20 text-zinc-300'
+                              }`}
+                            >
+                              {flag.status}
+                            </span>
+                            <span className="font-mono text-[10px] text-[var(--muse-text-secondary)]">
+                              {flag.reporter_actor_uri}
+                            </span>
+                          </div>
+                          <span className="font-mono text-[10px] text-[var(--muse-text-muted)]">
+                            {flag.created_at ? new Date(flag.created_at).toLocaleString() : ''}
+                          </span>
+                        </div>
+                        <div className="text-[var(--muse-text-secondary)]">{flag.content}</div>
+                        {flag.target_note_uri ? (
+                          <div className="break-all font-mono text-[10px] text-[var(--muse-text-muted)]">
+                            Note: {flag.target_note_uri}
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           {/* Instance Appearance (WCAG AA/AAA Theme Switcher) */}
@@ -513,6 +862,55 @@ export function CommonsOperatorOpsSection({
                 ))}
               </div>
             )}
+
+            {(aegisDash.closed_flags?.length ?? 0) > 0 ? (
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowClosedFlags((v) => !v)}
+                  className="inline-flex cursor-pointer items-center gap-1 font-mono text-[10px] text-[var(--muse-text-secondary)] hover:text-[var(--muse-text-primary)]"
+                >
+                  {showClosedFlags ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                  Closed Escalation History ({aegisDash.closed_flags?.length ?? 0})
+                </button>
+                {showClosedFlags ? (
+                  <div className="mt-2 space-y-1.5">
+                    {(aegisDash.closed_flags ?? []).map((flag) => (
+                      <div
+                        key={flag.id}
+                        className="space-y-1 rounded border border-[var(--muse-border)]/70 bg-[var(--muse-bg)] p-2.5 text-[11px]"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                                flag.status === 'resolved'
+                                  ? 'bg-emerald-500/15 text-emerald-300'
+                                  : 'bg-zinc-500/20 text-zinc-300'
+                              }`}
+                            >
+                              {flag.status}
+                            </span>
+                            <span className="font-mono text-[10px] text-[var(--muse-text-secondary)]">
+                              {flag.reporter_actor_uri}
+                            </span>
+                          </div>
+                          <span className="font-mono text-[10px] text-[var(--muse-text-muted)]">
+                            {flag.created_at ? new Date(flag.created_at).toLocaleString() : ''}
+                          </span>
+                        </div>
+                        <div className="text-[var(--muse-text-secondary)]">{flag.content}</div>
+                        {flag.target_note_uri ? (
+                          <div className="break-all font-mono text-[10px] text-[var(--muse-text-muted)]">
+                            Note: {flag.target_note_uri}
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}

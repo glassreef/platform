@@ -10,6 +10,8 @@ import {
   type AegisPubAgentDto,
   type AegisPubAuditEventDto,
   type AegisPubFlagDto,
+  type AegisPubFollowingItemDto,
+  type AegisPubGovernancePatch,
   type AegisPubSponsorDashboardResponse,
   type AuditEventsResponse,
   type AuditExportResponse,
@@ -464,6 +466,34 @@ export async function updateAegisPubThemeAction(payload: {
   return cloudStudioClient.updateAegisPubTheme(requireLiveServer(), payload);
 }
 
+export async function updateAegisPubActorGovernanceAction(
+  handle: string,
+  payload: AegisPubGovernancePatch,
+): Promise<{ ok: boolean; handle: string; governance: Record<string, unknown> }> {
+  return cloudStudioClient.updateAegisPubActorGovernance(requireLiveServer(), handle, payload);
+}
+
+export async function fetchAegisPubFollowing(
+  handle: string,
+): Promise<readonly AegisPubFollowingItemDto[]> {
+  const res = await cloudStudioClient.listAegisPubFollowing(requireLiveServer(), handle);
+  return res.following ?? [];
+}
+
+export async function followAegisPubActorAction(
+  handle: string,
+  targetHandle: string,
+): Promise<{ ok: boolean; handle: string; target_handle: string; state?: string }> {
+  return cloudStudioClient.followAegisPubActor(requireLiveServer(), handle, targetHandle);
+}
+
+export async function unfollowAegisPubActorAction(
+  handle: string,
+  targetHandle: string,
+): Promise<{ ok: boolean; handle: string; target_handle: string }> {
+  return cloudStudioClient.unfollowAegisPubActor(requireLiveServer(), handle, targetHandle);
+}
+
 export async function fetchDmzApprovals(
   params: { channel_id?: string; profile?: string; kind?: string } = {},
 ): Promise<DmzApprovalsResponse> {
@@ -545,6 +575,8 @@ export type {
   AegisPubAgentDto,
   AegisPubAuditEventDto,
   AegisPubFlagDto,
+  AegisPubFollowingItemDto,
+  AegisPubGovernancePatch,
   AegisPubSponsorDashboardResponse,
 };
 

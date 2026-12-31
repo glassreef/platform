@@ -312,6 +312,7 @@ export function ReefCommonsHub({
           {tab === 'contacts' ? (
             <CommonsContactsTab
               contacts={contacts}
+              identities={identities}
               onNotice={onNotice}
               onError={onError}
               onMutated={handleMutated}
