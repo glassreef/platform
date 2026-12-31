@@ -1,198 +1,119 @@
-# GlassReef Blueprint Specification (`glassreef-blueprint.yaml`)
+# GlassReef Blueprint Specification (`glassreef.dev/v1`)
 
-An **GlassReef Blueprint** declares the executable contract between a **Hermes Agent backend pack** (profiles, `SOUL.md`, skills, cron routines, Kanban boards, rooms) and an **GlassReef vertical frontend app** (`apps/<slug>`).
+A **GlassReef Blueprint** (`apiVersion: glassreef.dev/v1`) declaratively defines a multi-agent workspace topology—pairing **GlassReef Control Plane** agent profiles (`SOUL.md` personas, model tiers, tool policies), Kanban boards & deterministic gate policies, Markdown `SKILL.md` runbooks, scheduled cron routines, and multi-agent War Rooms with the **GlassReef Web Command Center** (`apps/glassreef-web`).
 
-Product designers and builder agents author a blueprint first so both **live self-hosted Hermes servers** (even with installation-specific board slugs like `lab-candidates`) and **offline Demo Worlds** share the exact same topology.
+Starter packs in [`glassreef/control-plane/blueprints/*.yaml`](https://github.com/glassreef/control-plane/tree/main/blueprints) (`software-factory.yaml`, `business-gtm-cos.yaml`, `product-design-cos.yaml`) can be bootstrapped atomically from the UI or authored via the AI Blueprint Architect Interview.
 
 ---
 
-## Schema (`glassreef.dev/v1`)
+## 1. Control Plane Blueprint Schema (`glassreef.dev/v1`)
 
 ```yaml
 apiVersion: glassreef.dev/v1
-kind: Blueprint
-metadata:
-  id: glassreef-software-factory
-  name: GlassReef Software Factory
-  description: Autonomous board-first software factory with a continuous 4-stage R&D -> Build -> QA -> Retro loop.
-  verticalApp: apps/glassreef-web
-  themePack: glassreef-industrial
-  defaultDemoPresetId: demo-glassreef
+kind: GlassReefBlueprint
+id: software-factory
+name: GlassReef Software Factory
+tagline: Board-first autonomous engineering factory with strict QA & evidence gates.
+default_workspace_mode: factory
 
-hermesBackend:
-  profiles:
-    - name: default
-      displayName: GlassReef
-      role: Factory Orchestrator
-      primaryOrchestrator: true
-      aliases: [glassreef, foreman, glassreef-foreman]
-      soulPath: profiles/default/SOUL.md
-      skills: [factory-orchestrate, kanban-triage, retro-apply]
-    - name: factory-architect
-      displayName: Architect
-      role: Spec & Architecture Lane
-      aliases: [architect]
-    - name: factory-runner
-      displayName: Runner
-      role: Isolated Worktree Build Lane
-      aliases: [runner, builder]
-    - name: factory-qa
-      displayName: QA
-      role: Cross-Vendor Adversarial QA Lane
-      aliases: [qa, reviewer]
-    - name: rd-scout
-      displayName: R&D Scout
-      role: Daily AI Agent Ecosystem Scout
-      aliases: [scout]
-    - name: retro-panel
-      displayName: Retro Panel
-      role: Daily Self-Improvement & Skill Patching
-      aliases: [retro]
+gate_policy:
+  mode: strict_software_factory
+  require_body_for_start: true
+  require_evidence_for_review: true
+  require_review_before_done: true
+  require_qa_pass_for_done: true
 
-  boards:
-    - slug: software-factory
-      name: Software Factory
-      primary: true
-      aliases: [default, factory, main-factory]
-      columns: [triage, todo, ready, running, review, blocked, done]
-    - slug: rd-lab
-      name: R&D Lab Candidates
-      aliases: [lab-candidates, r-d-lab, rd-candidates, candidates]
-      columns: [triage, todo, ready, running, review, blocked, done]
-    - slug: research-analysis
-      name: Research & Analysis
-      aliases: [research-and-analysis, rd-research, research]
-      columns: [triage, todo, ready, running, review, blocked, done]
+profiles:
+  - name: reef
+    display_name: GlassReef
+    model: fast # Portable tier alias resolved to GLASSREEF_FAST_MODEL / GLASSREEF_PRO_MODEL
+    description: Software Factory Orchestrator — coordinates R&D, Architecture, Build, QA, and Retro.
+    soul: |
+      # GlassReef — Software Factory Orchestrator
+      Turn user goals into bounded, verifiable Kanban cards, enforce --frozen paths,
+      dispatch work to Architect/Runner/QA, and gate risky rollouts via human approval.
+  - name: factory-architect
+    display_name: Architect
+    model: fast
+    description: Spec & Systems Architect — authors bounded contracts and acceptance criteria.
+    soul: |
+      # Architect
+      Author falsifiable acceptance criteria, contract specs, and --frozen path lists.
+  - name: factory-runner
+    display_name: Runner
+    model: fast
+    description: Bounded Software Engineer — executes one verifiable change per card.
+    soul: |
+      # Runner
+      Implement one surgical change per card, attach sandbox test evidence, and move to review.
+  - name: factory-qa
+    display_name: QA
+    model: fast
+    description: Independent QA Verifier — classifies SAFETY vs LIVENESS findings.
+    soul: |
+      # QA
+      Perform blind verification of build evidence and issue binary PASS/FAIL verdicts.
 
-  rooms:
-    - id: war-room
-      title: War Room
-      aliases: [war room, factory-war-room]
-      members: [default, factory-architect, factory-runner, factory-qa]
-    - id: daily-retro
-      title: Daily Factory Retro
-      aliases: [retro, factory-retro]
-      members: [default, retro-panel, factory-qa, rd-scout]
+boards:
+  - slug: glassreef
+    name: GlassReef Factory
+    description: Bounded software delivery board gated by evidence checks and independent QA.
+    columns: [triage, todo, ready, running, review, blocked, done]
+  - slug: rd-lab
+    name: R&D Lab Candidates
+    description: Weekly R&D spikes, architecture proposals, and retro improvements.
+    columns: [triage, todo, ready, running, review, blocked, done]
 
-  routines:
-    - name: R&D Scout Daily Brief
-      schedule: "0 7 * * *"
-      stage: scout
-      targetProfile: rd-scout
-    - name: Factory Retro (daily)
-      schedule: "0 8 * * *"
-      stage: retro
-      targetProfile: retro-panel
-    - name: R&D Weekly Pick
-      schedule: "0 9 * * 1"
-      stage: pick
-      targetProfile: default
-    - name: Claude Surplus R&D Slot
-      schedule: "0 10 * * 4"
-      stage: pick
-      targetProfile: default
-    - name: Factory Role Drift Watch
-      schedule: "*/30 * * * *"
-      stage: build-qa
-      targetProfile: default
-    - name: Factory Doorbell
-      schedule: "*/15 * * * *"
-      stage: build-qa
-      targetProfile: default
-      pausedByDefault: true
+skills:
+  - name: factory-spec-intake
+    category: intake
+    description: Capture outcome, scope, non-goals, --frozen paths, and executable acceptance criteria.
+    content: |
+      # Factory Spec Intake
+      1. Define bounded outcome & non-goals.
+      2. List --frozen paths.
+      3. Stage structured Kanban cards.
 
-uiComposition:
-  entrySurface: kanban-command-center
-  topStrip:
-    telemetryMetrics: [activeRuns, inReview, blocked, rdCandidates, firstPassQaRate, sevenDaySpend]
-    loopStages:
-      - id: scout
-        step: "01"
-        label: Daily Scout
-        sublabel: Research & Analysis
-        boardSlug: research-analysis
-      - id: pick
-        step: "02"
-        label: Weekly Pick
-        sublabel: R&D Lab Candidates
-        boardSlug: rd-lab
-      - id: build-qa
-        step: "03"
-        label: Build & QA
-        sublabel: Software Factory
-        boardSlug: software-factory
-      - id: retro
-        step: "04"
-        label: Daily Retro
-        sublabel: Skill & Prompt Patches
-        drawerTab: retro
-  inlineApprovalBar: true
-  rightDrawerTabs: [glassreef, war-room, retro, roster]
-  secondaryViews: [routines, artifacts, search]
+cron_jobs:
+  - id: cron-self-review
+    name: Self-Review Skill Curator
+    schedule: "0 */6 * * *"
+    profile: reef
+    prompt: Review recent sessions and propose or refine procedural skills in the Skills Registry.
+    paused: false
+  - id: cron-daily-retro
+    name: Daily Factory Retro
+    schedule: "0 8 * * *"
+    profile: reef
+    prompt: Summarize board velocity, QA pass rate, and open incidents into the Daily Retro room.
+    paused: false
 
-# Optional: Declarative Connectors & Unified LLM/MCP Governance (compiles to agentgateway + glassreef-connect)
-connectors:
-  - id: gmail
-    provider: google_gmail
-    displayName: Business Gmail
-    authType: oauth2_pkce
-    required: true
-    scopes: [gmail.readonly, gmail.compose]
-    mcpServer: mcp-gmail
-  - id: calendar
-    provider: google_calendar
-    displayName: Google Calendar
-    authType: oauth2_pkce
-    required: false
-    scopes: [calendar.readonly, calendar.events]
-    mcpServer: mcp-calendar
-  - id: etsy
-    provider: etsy
-    displayName: Etsy Shop
-    authType: oauth2_pkce
-    required: true
-    scopes: [shops_r, transactions_r, listings_r, listings_w]
-    mcpServer: mcp-etsy
-
-governance:
-  gatewayMode: recommended # optional | recommended | required
-  budgets:
-    tenantMonthlyUsd: 75.00
-    onExceed: pause_crons_and_notify
-  profiles:
-    default:
-      allowedModels: [claude-sonnet-5-5, gemini-2.5-pro]
-      dailyCapUsd: 10.00
-      tools:
-        allow:
-          gmail: [read, draft]
-          calendar: [read, draft]
-          etsy: [read, draft]
-        requireApproval:
-          gmail: [write]
-          calendar: [write, destructive]
-          etsy: [write, destructive]
+rooms:
+  - room_id: war-room
+    name: Factory War Room
+    participants: [reef, factory-architect, factory-runner, factory-qa]
+  - room_id: daily-retro
+    name: Daily Factory Retro
+    participants: [reef, factory-qa]
 ```
 
 ---
 
-## Executable Runtime API (`@glassreef/core`)
+## 2. Client-Side Blueprint Resolution & Policy Compilation (`@glassreef/core`)
 
-`@glassreef/core` ships the headless blueprint engine in `packages/glassreef-core/src/lib/blueprint/blueprint.ts` and `compiler.ts`:
+`@glassreef/core` includes client-side blueprint validation, live server slug mapping, and `agentgateway.dev` policy compilation (`packages/glassreef-core/src/lib/blueprint/blueprint.ts` and `compiler.ts`):
 
-- **`validateGlassReefBlueprint(blueprint)`**: Deterministic schema & cross-reference validator (also invoked by `@glassreef/studio-mcp`'s `glassreef_validate_blueprint` tool).
-- **`compileGlassReefBlueprint(blueprint, options)`**: Deterministically compiles `glassreef-blueprint.yaml` into `agentgateway.yaml` (with `jwtAuth`, HTTP `extAuthz` OAuth token swap, and CEL `mcpAuthorization`), portable `--export-policy` JSON for BYO gateways, `glassreef-connect` manifest, and zero-secret static Hermes profile configs.
-- **`resolveBlueprintBoardMap(blueprint, liveBoards, overrides)`**: Maps logical blueprint board slugs (`rd-lab`) to live Hermes Kanban board slugs (`lab-candidates`) via exact match, normalized `aliases`, primary fallback, and per-server user overrides.
-- **`getServerBoardOverrides(serverId)` / `setServerBoardOverride(serverId, blueprintSlug, liveSlug)`**: Stores per-server board bindings under `glassreef.blueprint.boards.<serverId>`, automatically wiped by `TenantGuard.purgeServerTenant()` when a server is deleted.
-- **`resolveBlueprintRoom(blueprint, roomId, liveRooms)`**: Resolves distinct live rooms (preventing fallback duplication when a live server has only one room).
-- **`resolveBlueprintOrchestratorProfile(blueprint, liveProfiles)`**: Resolves the `primaryOrchestrator` profile across custom live profile names.
+- **`validateGlassReefBlueprint(blueprint)`**: Deterministic schema & cross-reference validator checking board slugs, room member profile references, routine targets, unique connector IDs, and risk-tier approval rules.
+- **`compileGlassReefBlueprint(blueprint, options)`**: Compiles declarative `connectors` and `governance` rules into ready-to-run `agentgateway.yaml` (RS256 JWKS `jwtAuth` + per-profile CEL `mcpAuthorization` rules) as well as a gateway-agnostic `PortableGovernanceManifest` (`glassreef.governance/v1`) for enterprise BYO gateways (AWS AgentCore Gateway, Azure APIM, Kong AI, Envoy Agent Router, LiteLLM).
+- **`resolveBlueprintBoardMap(blueprint, liveBoards, overrides)`**: Maps logical blueprint board slugs (`rd-lab`) onto live Control Plane board slugs via exact match, normalized `aliases`, primary fallback, and per-server overrides (`glassreef.blueprint.boards.<serverId>`, wiped automatically by `TenantGuard.purgeServerTenant()`).
+- **`resolveBlueprintRoom(blueprint, roomId, liveRooms)`** & **`resolveBlueprintOrchestratorProfile(blueprint, liveProfiles)`**: Resolve live War Rooms and the primary orchestrator profile cleanly across custom workspace configurations.
 
 ---
 
-## Validation Rules
+## 3. Validation Invariants
 
-1. Every `boards[].slug` referenced in `uiComposition.topStrip.loopStages` must exist in `hermesBackend.boards` (and degrade gracefully via `resolveBlueprintBoardMap` if a live server exposes a subset or renamed boards).
-2. Every `rooms[].members` and `routines[].targetProfile` must exist in `hermesBackend.profiles`.
+1. Every `boards[].slug` referenced by UI loop stages must exist in the blueprint's declared `boards` list.
+2. Every room member and routine target profile must exist in `profiles`.
 3. At most one board may declare `primary: true`.
-4. Every blueprint should ship a matching offline preset in `packages/glassreef-core/src/lib/demo/demo-catalog.ts`, while keeping all synthetic demo telemetry and fallback reports strictly gated behind `server.isDemo === true`.
-5. Every `connectors[].id` must be unique with a non-empty `provider`; every `governance.profiles.<name>` must exist in `hermesBackend.profiles`; connector IDs referenced in `governance.profiles.<name>.tools` must exist in `connectors[]` (or `*`), and `destructive` tool access without `requireApproval` emits a warning.
+4. All synthetic demo metrics and offline world fixtures must stay strictly gated behind `server.isDemo === true`.
+5. Destructive connector tools without explicit `requireApproval` emit a deterministic validation warning; server-side `gates.py` and `langgraph_engine.py` enforce transition guards and HITL `interrupt()` checkpoints independently of the client UI.

@@ -1,91 +1,53 @@
-# GlassReef Platform 3-Platform Component & Engine Catalog (`v0.2.0`)
+# GlassReef Platform — Component & Engine Catalog (`v0.3.2`)
 
-Machine-readable **1:1 3-Platform Matrix** across **Web (`@glassreef/core`, `@glassreef/relay`, `@glassreef/ui`)**, **iOS (`GlassReefCore`, `GlassReefUI` in `GlassReefKit`)**, and **Android (`:glassreef-core`, `:glassreef-ui`)** for composing Layer-3 vertical apps on the GlassReef Platform.
-
----
-
-## 1. Architecture Layers & Package Coordinates
-
-| Layer | Web (`glassreef-platform`) | iOS (`GlassReefKit` SwiftPM) | Android (`factory.glassreef:*` Gradle) | Purpose |
-| --- | --- | --- | --- | --- |
-| **Layer 1 — Headless Core Plumbing** | `@glassreef/core` (`0.2.0`) + `@glassreef/relay` (`0.2.0`) | `GlassReefCore` (`import GlassReefCore`) | `:glassreef-core` (`factory.glassreef.core.*`) | Zero-UI wire protocol, REST/WS transport, 3-Tier Auth & mTLS/CA, `TenantGuard`/SQLite RLS, LRU media cache, `GlassReefBlueprint` runtime, demo worlds, reactive stores. |
-| **Layer 2 — Composable UI/UX Kit** | `@glassreef/ui` (`0.2.0`) | `GlassReefUI` (`import GlassReefUI`) | `:glassreef-ui` (`factory.glassreef.ui.*`) | Swappable Theme Packs, accessible `>= 44px` primitives, and 18 composable domain widgets. |
-| **Layer 3 — Thin Vertical App Shells** | `apps/glassreef-web`, `apps/companion`, `apps/<slug>` | `Apps/GlassReefFactory`, `Apps/<Slug>` | `:app-glassreef-web`, `:app-<slug>` | Pure layout composition + `GlassReefBlueprint` + brand/theme config + optional `GlassReefAuthProvider`. |
+Reference catalog of **Layer-1 headless engines (`@glassreef/core`, `@glassreef/relay`)** and **Layer-2 composable React 19 widgets (`@glassreef/ui`)** powering `apps/glassreef-web` against **[`glassreef/control-plane`](https://github.com/glassreef/control-plane)** (with planned 1:1 parity for native iOS `GlassReefKit` and Android `:glassreef-*`).
 
 ---
 
-## 2. Theme Packs (Layer 2)
+## 1. Architecture Layers
 
-| Theme Pack ID | Web (`@glassreef/ui/theme/theme-packs`) | iOS (`GlassReefUI`) | Android (`:glassreef-ui`) | Visual Identity & Target Verticals |
-| --- | --- | --- | --- | --- |
-| `glassreef-industrial` | `applyThemePack('glassreef-industrial')` | `GlassReefThemePack.glassreefIndustrial` (`GlassReefPalette`) | `GlassReefTheme(pack = GlassReefThemePack.GLASSREEF_INDUSTRIAL)` | High-density obsidian/slate dark & drafting-slate light, cyan/amber telemetry accents, tight industrial radii (`6px`–`14px`). Built for factories & command centers. |
-| `muse-warm` | `applyThemePack('muse-warm')` | `GlassReefThemePack.museWarm` (`GlassReefPalette`) | `GlassReefTheme(pack = GlassReefThemePack.MUSE_WARM)` | Warm 5-canvas adaptive surfaces (`oled`, `midnight`, `graphite`, `warm-paper`, `white`), violet/amber editorial accents, soft radii. Built for AI companions & studios. |
-
----
-
-## 3. 3-Tier Auth & Transport Security Matrix
-
-| Tier | Capability | Web (`@glassreef/core` / `@glassreef/relay` / `@glassreef/ui`) | iOS (`GlassReefCore` / `GlassReefUI`) | Android (`:glassreef-core` / `:glassreef-ui`) |
-| --- | --- | --- | --- | --- |
-| **Tier 1 (BYO Auth)** | Pluggable Enterprise / Custom Auth Hook | `GlassReefAuthProvider` (`resolveHeaders`, `mintSocketTicket?`), `DefaultGlassReefAuthProvider`, `registerCustomAuthProvider()` | `GlassReefAuthProviding` (`resolveHeaders(for:)`, `mintSocketTicket(for:profile:)`), `DefaultGlassReefAuthProvider` | `GlassReefAuthProvider` (`resolveHeaders(serverId)`, `mintSocketTicket(serverId, profile)`), `DefaultGlassReefAuthProvider` |
-| **Tier 2 (Headless Core)** | Phase-1 Anonymous Status & TOFU Pinning | `fetchStatusAnonymously()`, `verifyTofuInstallId()`, `TofuIdentityConflictError` | `GlassReefRestClient.fetchStatusAnonymously()`, `GlassReefTofuVerifier.verifyInstallId()`, `GlassReefTofuError` | `GlassReefRestClient.fetchStatusAnonymously()`, `GlassReefTofuVerifier.verifyInstallId()`, `GlassReefTofuConflictException` |
-| **Tier 2 (Headless Core)** | PKCE SSO, Password Cookie Jar, Bearer Refresh, Session Token, No-Auth | `createPkceSession()`, `startRelayPkceFlow()`, `HermesRestClient.passwordLogin()`, `withValidBearerRetry()`, `WebCredentialVault` | `GlassReefNativePkceAuthFlow`, `GlassReefRestClient.passwordLogin()`, `withValidBearerRetry()`, `GlassReefKeychainCredentialStore` | `GlassReefPkceAuthFlow`, `GlassReefRestClient.passwordLogin()`, `withValidBearerRetry()`, `GlassReefEncryptedCredentialStore` |
-| **Tier 2 (Headless Core)** | mTLS Client Certs, Custom Root CA, Proxy Headers & Redirect Guard | `ServerTlsCredentials` (`WebCredentialVault`) + `@glassreef/relay` per-target `https.Agent` (`pfxBase64` / `certPem`+`keyPem` / `caPem`, redacted `hasClientCert`/`hasCustomCa`), `validateCustomHeaders()`, `rewriteRedirectLocation()` | `URLSession` Keychain `SecIdentity` (`.p12`) + pinned `SecCertificate` Root CA + `SameOriginRedirectDelegate` + `GlassReefAddressParser.validateCustomHeaders()` | `OkHttpClient` per-server `SSLSocketFactory` (`X509KeyManager` `.p12`/KeyChain + `X509TrustManager` Custom CA) + `SameOriginRedirectInterceptor` + `GlassReefAddressParser.validateCustomHeaders()` |
-| **Tier 3 (Drop-In UI)** | Brand-Configurable Onboarding & mTLS Security Drawer | `<OnboardingScreen appTitle appSubtitle logoUrl allowedModes showDemoButton />` + `<ServerSecurityModal />` | `GlassReefOnboardingView(title:subtitle:logo:allowedModes:showDemoButton:)` + `GlassReefServerSecuritySheet` | `GlassReefOnboardingScreen(appTitle, appSubtitle, allowedModes, showDemoButton)` + `GlassReefServerSecurityDialog` |
+| Layer | Web (`glassreef/platform`) | Planned Mobile Targets | Purpose |
+| :--- | :--- | :--- | :--- |
+| **Layer 1 — Headless Core & Relay** | `@glassreef/core` + `@glassreef/relay` | `GlassReefCore` (SwiftPM) · `:glassreef-core` (Gradle) | Wire DTOs, REST + ticketed WS pool, OIDC PKCE & mTLS transport, 12-table IndexedDB/SQLite `TenantGuard` RLS, LRU media cache, blueprint engine, offline demo worlds, Nanostores. |
+| **Layer 2 — Composable UI Kit** | `@glassreef/ui` | `GlassReefUI` (SwiftUI) · `:glassreef-ui` (Compose) | Bioluminescent Reef Glass / industrial / warm Theme Packs, accessible `>= 44px` primitives, and composable domain widgets. |
+| **Layer 3 — Vertical App Shells** | `apps/glassreef-web` | `Apps/GlassReef` · `:app-glassreef` | Thin layout shell keyed on `${activeServer.id}:${workspaceGeneration}`. |
 
 ---
 
-## 4. Layer-1 Headless Engines & Reactive Stores (1:1 3-Platform Matrix)
+## 2. Layer-1 Headless Engines & Reactive Stores (`@glassreef/core`)
 
-| Domain / Engine | Web (`@glassreef/core` & `@glassreef/relay`) | iOS (`GlassReefCore`) | Android (`:glassreef-core`) | Key Responsibilities |
-| --- | --- | --- | --- | --- |
-| **Server & Workspace Lifecycle** | `servers-store` (`$activeServer`, `$savedServers`, `$workspaceGeneration`, `$connectionState`, `activateServer`, `addLiveServer`, `launchDemoWorld`) | `GlassReefFactoryStore` / `GlassReefServerSessionStore` (`activeServer`, `savedServers`, `workspaceGeneration`, `connectionState`) | `GlassReefFactoryStore` / `GlassReefServerRepository` (`activeServer`, `savedServers`, `workspaceGeneration`, `connectionState`) | Active tenant switching, generation fencing, TOFU conflict state, demo seeding. |
-| **Tenant RLS & Local Persistence** | `hermesDb` (12-table Dexie IndexedDB) + `TenantGuard` (`ScopedTenantContext`) | `GlassReefDatabase` (SQLite + `BEFORE INSERT/UPDATE/DELETE` active-tenant RLS triggers) | `GlassReefDatabase` (SQLite + `BEFORE INSERT/UPDATE/DELETE` active-tenant RLS triggers) | Strict per-`serverId` row-level isolation and atomic `purgeServerTenant()` wipe. |
-| **REST Wire Client (`v1.0.7`)** | `HermesRestClient` (`@glassreef/core/lib/network/rest-client`) | `GlassReefRestClient` (`GlassReefRestClient.swift`) | `GlassReefRestClient` (`GlassReefRestClient.kt`) | Sessions (409 fenced mutations), Kanban (`{ task }` envelope unwrap), Cron (`/trigger`), Analytics (`/api/analytics/usage`), TTS (`/api/audio/speak`), Mind/SOUL/MCP. |
-| **Multi-Profile WS Pool** | `GatewaySocketPool` & `GatewayProfileSocket` (`hermes-gateway-v1`) | `GlassReefGatewaySocket` (`actor GlassReefGatewaySocket`) | `GlassReefGatewaySocket` (`GlassReefGatewaySocket.kt`) | Single-use ticket handshake, `gateway.ready`, `session.events.since` replay, 80ms delta coalescing, strict `extra="forbid"` server-request responder. |
-| **Local HTTP/WS & mTLS Relay** | `@glassreef/relay` (`RelayTargetRegistry`, `createRelayServer`, `attachRelayToServer`, `PkceLoopbackBroker`, `glassreefRelayVitePlugin`) | *Native `URLSession` (direct TCP/TLS without browser CORS)* | *Native `OkHttpClient` (direct TCP/TLS without browser CORS)* | Eliminates browser CORS/WS-Origin friction, hosts RFC 8252 loopback PKCE, and terminates per-target mTLS/Custom Root CA in Node. |
-| **Executable Blueprint Engine** | `validateGlassReefBlueprint`, `resolveBlueprintBoardMap`, `resolveBlueprintRoom`, `resolveBlueprintOrchestratorProfile` | `GlassReefBlueprint`, `GlassReefBlueprintValidator`, `GlassReefBlueprintResolver` | `GlassReefBlueprint`, `GlassReefBlueprintValidator`, `GlassReefBlueprintResolver` | Maps logical blueprint roles/aliases (`lab-candidates` ↔ `rd-lab`) onto live server Kanban slugs & War Rooms with per-tenant overrides. |
-| **Work, Kanban & Routines Store** | `work-store` (`$kanbanBoards`, `$kanbanTasksByBoard`, `$cronJobs`, `$routineInbox`, `$usageTotals`, `loadWorkData`, `runCronJobNow`) | `GlassReefFactoryStore` (`boards`, `tasksByBoard`, `cronJobs`, `usageTotals`, `refreshAllBoards`, `triggerRoutine`) | `GlassReefFactoryStore` (`boards`, `tasksByBoard`, `cronJobs`, `usageTotals`, `refreshAllBoards`, `triggerRoutine`) | Multi-board parallel hydration, atomic card pruning, Kanban drag/move, cron CRUD & `Run Now`, 7d usage KPIs. |
-| **Companions / Agent Profiles Store** | `companions-store` (`$profiles`, `$selectedProfileId`, `loadProfiles`, `saveProfileSoul`) | `GlassReefFactoryStore.profiles` / `CompanionProfileStore` | `GlassReefFactoryStore.profiles` / `CompanionRepository` | Agent roster, live status, per-`serverId` cached avatars, `SOUL.md`, memory/skills/curator, MCP connectors. |
-| **1:1 Sessions & Streaming Store** | `sessions-store` (`$sessions`, `$activeSessionId`, `$messagesBySession`, `$streamingBySession`, `sendMessage`) | `GlassReefSessionStore` / `GlassReefFactoryStore.orchestratorMessages` | `GlassReefSessionRepository` / `GlassReefFactoryStore.orchestratorMessages` | Direct agent threads, live token deltas, queued prompts, `/slash` commands, fenced rename/pin/archive/delete. |
-| **Multi-Agent Rooms Store** | `rooms-store` (`$rooms`, `$activeRoomId`, `$roomMessages`, `sendRoomMessage`, `createRoom`) | `GlassReefFactoryStore.rooms` / `GlassReefRoomStore` (`FactoryRoom`, `RoomMessage`) | `GlassReefFactoryStore.rooms` / `GlassReefRoomRepository` (`FactoryRoom`, `RoomMessage`) | War Rooms & Daily Retro group transcripts, `@mentions`, member management. |
-| **Decisions & Attention Stores** | `decisions-store` + `attention-store` (`$pendingDecisions`, `$attentionItems`, `$attentionBadgeCount`, `resolveDecision`) | `GlassReefFactoryStore.pendingDecisions` (`PendingDecision`, `DecisionChoice`) | `GlassReefFactoryStore.pendingDecisions` (`PendingDecision`, `DecisionChoice`) | `needs_input` approval gates, tool/command confirmations, unified unread attention badge. |
-| **Media Cache & Content Security** | `ServerMediaCache` (100 MiB per-`serverId` LRU) + `RemoteContentPolicy` + `LibraryExtractor` | `GlassReefMediaCache` (per-`serverId` LRU) + `GlassReefRemoteContentPolicy` + `LibraryExtractor` | `GlassReefMediaCache` (scoped Coil disk/mem LRU) + `GlassReefRemoteContentPolicy` + `LibraryExtractor` | Prevents cross-tenant media leaks, blocks dangerous URL schemes, enforces tap-to-load external images. |
-| **Voice & Preferences Stores** | `voice-store` (`SpeechController`, `HandsFreeEngine`) + `preferences-store` + `AppLockService` + `toast-store` | `GlassReefVoiceController` + `GlassReefPreferencesStore` + `GlassReefAppLockManager` | `GlassReefVoiceController` + `GlassReefPreferencesRepository` + `GlassReefBiometricLockManager` | Server-Voice `/api/audio/speak` + local TTS fallback, Hands-Free VAD, theme/canvas preferences, biometric/PIN lock. |
-
----
-
-## 5. Layer-2 UI Primitives (`@glassreef/ui`, `GlassReefUI`, `:glassreef-ui`)
-
-| Primitive | Web (`@glassreef/ui/components/ui`) | iOS (`GlassReefUI`) | Android (`:glassreef-ui`) |
-| --- | --- | --- | --- |
-| Action Button (`>= 44px`) | `Button` (`primary`, `secondary`, `ghost`, `danger`, `pill`) | `GlassReefButton` / `.buttonStyle(.glassreefPrimary)` | `GlassReefButton` |
-| Modal Dialog & Slide-Over Sheet | `Dialog*`, `Sheet*` | SwiftUI `.sheet` / `GlassReefModalSheet` | `AlertDialog` / `ModalBottomSheet` (`GlassReefSheet`) |
-| Segmented Tabs & Controls | `Tabs*`, `Switch`, `Slider`, `DropdownMenu` | `Picker(.segmented)`, `Toggle`, `Slider`, `Menu` | `TabRow` / `SegmentedButtonRow`, `Switch`, `Slider`, `DropdownMenu` |
-| Presence & Telemetry Badges | `StatusIndicator` (`online`, `working`, `idle`, `offline`, `error`) | `GlassReefStatusDot` / `GlassReefTelemetryStripView` | `GlassReefStatusDot` / `GlassReefTelemetryStrip` |
-| Scoped Avatars & Collages | `CompanionArtwork`, `GroupAvatarCollage`, `Toaster` | `GlassReefCompanionAvatar`, `GlassReefGroupAvatarCollage` | `GlassReefCompanionAvatar`, `GlassReefGroupAvatarCollage` |
+| Domain / Store | Key Exports | Responsibilities |
+| :--- | :--- | :--- |
+| **Server & Workspace Lifecycle** | `servers-store` (`$activeServer`, `$savedServers`, `$workspaceGeneration`, `$connectionState`, `activateServer`, `addLiveServer`, `launchDemoWorld`) | Active workspace switching, generation fencing, anonymous `/api/status` discovery, TOFU `install_id` conflict detection, demo seeding. |
+| **Tenant RLS & Local Persistence** | 12-table Dexie IndexedDB + `TenantGuard` (`ScopedTenantContext`, `purgeServerTenant`) | Strict per-`serverId` row-level isolation and atomic local cache wipe on workspace removal. |
+| **REST & Cloud Studio Clients** | `rest-client`, `cloud-studio-client` (`cloud-studio-store`) | Sessions, Kanban (`/api/plugins/kanban/*`), Cron (`/api/cron/*`), Analytics (`/api/analytics/usage`), Governance, Blueprints, OAuth/Remote MCP Connectors, Tier-1 DMZ (`/api/dmz/*` / `/api/commons/*`), and Tier-2 Fleet Peering (`/api/federation/*`). |
+| **Ticketed WebSocket Pool** | `GatewaySocketPool` & `GatewayProfileSocket` | Single-use `/api/webapp/socket-ticket` subprotocol handshake, live streaming token deltas, `dmz.updated` real-time push refresh, and HITL decision events. |
+| **HTTP/WS & mTLS Relay** | `@glassreef/relay` (`RelayTargetRegistry`, `createRelayServer`, `PkceLoopbackBroker`, `glassreefRelayVitePlugin`) | Eliminates browser CORS/WS-Origin friction, blocks metadata SSRF (`169.254.169.254`), hosts RFC 8252 loopback PKCE, terminates per-target mTLS/Custom Root CA, and optionally runs the multi-user OIDC edge. |
+| **Executable Blueprint Engine** | `validateGlassReefBlueprint`, `compileGlassReefBlueprint`, `resolveBlueprintBoardMap`, `resolveBlueprintRoom`, `resolveBlueprintOrchestratorProfile` | Validates `glassreef.dev/v1` blueprints, maps logical board/room aliases onto live Control Plane workspaces, and compiles `agentgateway` CEL policies. |
+| **Work, Kanban & Routines** | `work-store` (`$kanbanBoards`, `$kanbanTasksByBoard`, `$cronJobs`, `$routineInbox`, `$usageTotals`, `loadWorkData`, `runCronJobNow`) | Multi-board parallel hydration, Kanban transitions, scheduled routines CRUD & `Run Now`, Routine Inbox, 7-day usage KPIs. |
+| **Agent Profiles & Skills** | `companions-store` (`$profiles`, `$selectedProfileId`, `loadProfiles`, `saveProfileSoul`) | Agent roster, per-`serverId` cached avatars, `SOUL.md` personas, skills registry, 3-tier memory (`facts`, `logbook`, `lessons`). |
+| **1:1 Sessions & Multi-Agent Rooms** | `sessions-store` + `rooms-store` (`sendMessage`, `sendRoomMessage`, `createRoom`) | Direct Chief-of-Staff / specialist threads, multi-agent War Rooms, Federated War Rooms, and Daily Retro transcripts. |
+| **Decisions & Attention** | `decisions-store` + `attention-store` (`$pendingDecisions`, `$attentionItems`, `resolveDecision`) | Human-in-the-loop `interrupt()` tool/action approval gates and unified unread attention badges. |
+| **Media Cache & Content Security** | `ServerMediaCache` (100 MiB per-`serverId` LRU) + `RemoteContentPolicy` + `LibraryExtractor` | Prevents cross-tenant media leaks, blocks unsafe URL schemes, and enforces tap-to-load external images (`25 MiB` cap). |
+| **Voice & Preferences** | `voice-store` + `preferences-store` + `AppLockService` + `toast-store` | Server/local TTS, Hands-Free VAD, theme/canvas preferences, and PIN/biometric app lock. |
 
 ---
 
-## 6. Layer-2 Composable Domain Widgets — All 18 Widgets (1:1 3-Platform Matrix)
+## 3. Layer-2 Composable Domain Widgets (`@glassreef/ui`)
 
-| # | Widget Role | Web (`@glassreef/ui`) | iOS (`GlassReefUI`) | Android (`:glassreef-ui`) | Bound Layer-1 State |
-| --- | --- | --- | --- | --- | --- |
-| 1 | **Kanban Swimlane Board** | `KanbanBoardView` (`@glassreef/ui/features/work`) | `GlassReefKanbanBoardView` | `GlassReefKanbanBoard` | `work-store` / `GlassReefFactoryStore` |
-| 2 | **Kanban Card Inspector** | `KanbanCardDetailDrawer` (`@glassreef/ui/features/work`) | `GlassReefKanbanCardDetailSheet` (in `GlassReefKanbanBoardView`) | `GlassReefTaskDetailDialog` (in `GlassReefKanbanBoard`) | `work-store` / `GlassReefFactoryStore` |
-| 3 | **New Kanban Card Stager** | `NewKanbanCardModal` (`@glassreef/ui/features/work`) | `GlassReefNewKanbanCardSheet` (in `GlassReefKanbanBoardView`) | `GlassReefNewCardDialog` (in `GlassReefKanbanBoard`) | `work-store` / `GlassReefFactoryStore` |
-| 4 | **Cron Routines Manager** | `SchedulesView` (`@glassreef/ui/features/work`) | `GlassReefRoutinesView` | `GlassReefRoutinesView` | `work-store` / `GlassReefFactoryStore.cronJobs` |
-| 5 | **Autonomous Routine Inbox** | `RoutineInboxView` (`@glassreef/ui/features/work`) | `GlassReefRoutineInboxView` | `GlassReefRoutineInboxView` | `work-store` (`$routineInbox`) |
-| 6 | **Routine Schedule Builder** | `RoutineBuilderModal` (`@glassreef/ui/features/work`) | `GlassReefRoutineBuilderSheet` | `GlassReefRoutineBuilderDialog` | `work-store` (`createCronJob` / `updateCronJob`) |
-| 7 | **1:1 Agent / Foreman Chat** | `DirectChatView` (`displayNameOverride`) + `ChatsHubView` (`@glassreef/ui/features/chats`) | `GlassReefDirectChatView` (in `GlassReefOperationsDrawerView`) | `GlassReefDirectChatPane` (in `GlassReefOperationsDrawer`) | `sessions-store`, `decisions-store` |
-| 8 | **Multi-Agent War Room / Retro** | `RoomConversationView` + `CreateRoomModal` (`@glassreef/ui/features/rooms`) | `GlassReefRoomConversationView` (in `GlassReefOperationsDrawerView`) | `GlassReefRoomTranscriptPane` (in `GlassReefOperationsDrawer`) | `rooms-store`, `companions-store` |
-| 9 | **Sanitized Markdown & Report Viewer** | `EditorialMarkdown` (`@glassreef/ui/features/chats`) | `GlassReefEditorialMarkdownView` / `GlassReefArtifactsView` | `GlassReefEditorialMarkdown` / `GlassReefArtifactsView` | `RemoteContentPolicy` |
-| 10 | **Approval / `needs_input` Gate** | `DecisionCard` (`@glassreef/ui/features/chats`) | `GlassReefInlineDecisionBar` / `GlassReefDecisionCard` | `GlassReefInlineDecisionBar` / `GlassReefDecisionCard` | `decisions-store` (`$pendingDecisions`) |
-| 11 | **Agent Profile, SOUL & Mind** | `CompanionProfileView` + `ModelPickerModal` (`@glassreef/ui/features/companions`) | `GlassReefCompanionProfileView` | `GlassReefCompanionProfileScreen` | `companions-store` |
-| 12 | **Artifacts & Media Library** | `MediaLibraryView` (`@glassreef/ui/features/library`) | `GlassReefArtifactsView` / `GlassReefMediaLibraryView` | `GlassReefArtifactsView` / `GlassReefMediaLibraryScreen` | `LibraryExtractor`, `ServerMediaCache` |
-| 13 | **Cross-Thread & Board Search** | `GlobalSearchView` (`@glassreef/ui/features/search`) | `GlassReefGlobalSearchView` | `GlassReefGlobalSearchScreen` | `sessions-store`, `work-store` |
-| 14 | **Unified Attention Triage** | `AttentionSheet` (`@glassreef/ui/features/attention`) | `GlassReefAttentionSheet` | `GlassReefAttentionSheet` | `attention-store`, `decisions-store` |
-| 15 | **Ambient Hands-Free Voice** | `AmbientVoiceOverlay` (`@glassreef/ui/features/voice`) | `GlassReefAmbientVoiceOverlay` | `GlassReefAmbientVoiceOverlay` | `voice-store` |
-| 16 | **Workspace & Theme Settings** | `SettingsModal` (`appName`) (`@glassreef/ui/features/settings`) | `GlassReefSettingsSheet` + `GlassReefBoardMappingSheet` | `GlassReefSettingsDialog` + `GlassReefBoardMappingDialog` | `servers-store`, `preferences-store` |
-| 17 | **Brandable Onboarding, Go-Live Wizard & mTLS Security** | `OnboardingScreen`, `ServerSecurityModal`, `GoLiveSetupWizard`, `ConnectMobileModal` (`@glassreef/ui/features/onboarding`) | `GlassReefOnboardingView` + `GlassReefServerSecuritySheet` + `GlassReefConnectorsSetupSection` | `GlassReefOnboardingScreen` + `GlassReefServerSecurityDialog` + `GlassReefConnectorsSetupSection` | `servers-store`, `WebCredentialVault`, `connectors-store` |
-| 18 | **Shell Security & Demo Chrome** | `AppLockOverlay`, `DemoModeBanner`, `TofuIdentityConflictModal` (`@glassreef/ui/shell/*`) | `GlassReefAppLockOverlay`, `GlassReefDemoModeBanner`, `GlassReefTofuConflictAlert` | `GlassReefAppLockOverlay`, `GlassReefDemoModeBanner`, `GlassReefTofuConflictDialog` | `servers-store`, `AppLockService` |
+| # | Surface | Primary `@glassreef/ui` Components | Bound Layer-1 Stores |
+| :--- | :--- | :--- | :--- |
+| 1 | **Kanban Command Center** | `KanbanBoardView`, `KanbanCardDetailDrawer`, `NewKanbanCardModal` | `work-store` |
+| 2 | **Scheduled Routines & Inbox** | `SchedulesView`, `RoutineInboxView`, `RoutineBuilderModal` | `work-store` |
+| 3 | **1:1 Agent & Chief of Staff Chat** | `DirectChatView`, `ChatsHubView`, `ChatComposer` | `sessions-store`, `decisions-store` |
+| 4 | **War Rooms & Federated Rooms** | `RoomConversationView`, `CreateRoomModal` | `rooms-store`, `companions-store` |
+| 5 | **Governance Center & Audit Ledger** | `GovernanceCenterView` (SHA-256 hash-chained Audit Ledger, Per-Agent OIDC Identities, OTel status) | `cloud-studio-store` |
+| 6 | **Tier-1 DMZ Hub (ActivityPub & Matrix)** | `ReefCommonsHub` (5-tab Approvals, Compose, Activity, Contacts, Identities + AegisPub Sponsor Governance + Matrix Room Invites & E2EE badges + 1-click zero-tool `Draft with Agent`) | `cloud-studio-store` |
+| 7 | **Tier-2 Direct Fleet Peering** | `GovernanceCenterView` Peering Panel (one-time invites, HMAC webhooks, remote Agent Cards, instant revocation) | `cloud-studio-store` |
+| 8 | **Blueprint Studio** | Blueprint selector, AI Blueprint Architect Interview, atomic workspace bootstrap | `cloud-studio-store`, `work-store` |
+| 9 | **Human-in-the-Loop Approvals** | `DecisionCard` | `decisions-store` |
+| 10 | **Agent Profiles, SOUL & Connectors** | `CompanionProfileView`, `SoulEditorModal`, `CompanionMindModal`, `ConnectorsModal`, `ModelPickerModal` | `companions-store`, `cloud-studio-store` |
+| 11 | **Sanitized Markdown & Artifacts** | `EditorialMarkdown`, `MediaLibraryView`, `DocumentViewerModal`, `ImageLightboxModal` | `RemoteContentPolicy`, `ServerMediaCache` |
+| 12 | **Global Search & Attention Triage** | `GlobalSearchView`, `AttentionSheet` | `sessions-store`, `work-store`, `attention-store` |
+| 13 | **Onboarding, SSO & TLS Security** | `OnboardingScreen`, `ServerSecurityModal`, `GoLiveSetupWizard`, `ConnectMobileModal`, `WorkspaceMembersModal` | `servers-store`, `WebCredentialVault` |
+| 14 | **Shell Chrome & Guards** | `AppLockOverlay`, `DemoModeBanner`, `SessionExpiredBanner`, `TofuIdentityConflictModal`, `AmbientVoiceOverlay` | `servers-store`, `AppLockService`, `voice-store` |
